@@ -1,0 +1,11 @@
+# Données générées par les scripts (PDF, textes, résultats)
+data/
+
+# Modèles d'IA (trop lourds pour Git)
+*.gguf
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

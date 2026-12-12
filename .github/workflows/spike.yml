@@ -1,0 +1,62 @@
+name: Test de faisabilité
+
+# Lancement manuel depuis l'onglet "Actions" du dépôt.
+on:
+  workflow_dispatch:
+    inputs:
+      tout_traiter:
+        description: "Faire passer l'IA sur toutes les délibérations (pas seulement les 20 annotées)"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Installer les outils d'OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ocrmypdf tesseract-ocr-fra
+
+      - name: Installer les dépendances Python
+        run: |
+          pip install -r requirements.txt
+          pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+
+      - name: Mettre le modèle en cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: modele-qwen3-4b-instruct-2507-q4km
+
+      - name: 1. Télécharger les PDF
+        run: python spike/01_download.py
+
+      - name: 2. Extraire le texte (original et nouvelle OCR)
+        run: python spike/02_extract_text.py
+
+      - name: 3. Découper en délibérations
+        run: python spike/03_segment.py --source ocr
+
+      - name: 4. Extraction par l'IA
+        run: python spike/04_llm_extract.py ${{ inputs.tout_traiter && '--all' || '' }}
+
+      - name: 5. Évaluer
+        run: python spike/05_evaluate.py
+
+      - name: Publier les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultats-test
+          path: data/
