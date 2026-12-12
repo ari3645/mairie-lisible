@@ -1,21 +1,21 @@
 ref,titre,theme,resultat,unanimite,pour,contre,abstention,ne_prend_pas_part,verifie
-26.7.7,Décision modificative n°1 du budget 2026,budget_finances,adoptee,non,33,2,4,,non
-26.7.8,Engagement des dépenses d'investissement 2027 avant le vote du budget,budget_finances,adoptee,non,37,0,2,,non
-26.7.9,Avance sur la subvention 2027 au CCAS,social,adoptee,non,26,0,3,10,non
-26.7.10,Avance sur la subvention 2027 à l'AGAESCC,vie_associative,adoptee,non,31,0,3,5,non
-26.7.11,Protocole de remboursement de l'étude du pôle Arcueil-Cachan,urbanisme,adoptee,non,35,0,4,,non
-26.7.12,Protocole transactionnel sur la livraison du parking Arobase,voirie_mobilite,adoptee,oui,,,,,non
-26.7.13,Cession du lot 11 au 28 rue Ampère,patrimoine,adoptee,non,37,0,2,,non
-26.7.14,Avis sur le rapport annuel 2025 de l'opération Campus,urbanisme,adoptee,non,35,0,4,,non
-26.7.15,Avis sur les dérogations au repos dominical 2027,autre,adoptee,oui,,,,,non
-26.7.16,Attribution des marchés de travaux du stade Dumotel,sport,adoptee,non,37,2,0,,non
-26.7.17,Accords-cadres de fourniture de denrées alimentaires,marches_publics,adoptee,non,35,0,4,,non
-26.7.18,Accords-cadres de fournitures administratives et de papier,marches_publics,adoptee,oui,,,,,non
-26.7.19,Rapport annuel 2024-2025 de la concession géothermie et réseau de chaleur,environnement,adoptee,oui,,,,5,non
-26.7.20,Avenant n°3 au contrat de délégation géothermie et chaleur,environnement,adoptee,oui,,,,5,non
-26.7.21,Convention d'export de chaleur avec Bagneux et Châtillon,environnement,adoptee,oui,,,,5,non
-26.7.22,Rapport d'activité 2025 du SIPPEREC,intercommunalite,prend_acte,non,,,,,non
-26.7.23,Rapport d'activité 2025 du SIGEIF,intercommunalite,prend_acte,non,,,,,non
-26.7.24,Rapport d'activité 2025 du SIFUREP,intercommunalite,prend_acte,non,,,,,non
-26.7.25,Rémunération des agents recenseurs pour 2027,personnel,adoptee,oui,,,,,non
-26.7.26,Mise à jour du tableau des effectifs,personnel,adoptee,non,33,0,6,,non
+26.7.7,Decision modificative n1 du budget 2026,budget_finances,adoptee,oui,33,2,4,,oui
+26.7.8,Engagement des depenses d'investissement 2027 avant le vote du budget,budget_finances,adoptee,oui,37,0,2,,oui
+26.7.9,Avance sur la subvention 2027 au CCAS,social,adoptee,oui,26,0,3,10,oui
+26.7.10,Avance sur la subvention 2027 a l'AGAESCC,association,adoptee,oui,31,0,3,5,oui
+26.7.11,Protocole de remboursement de l'etude du pole Arcueil-Cachan,urbanisme,adoptee,oui,35,0,4,,oui
+26.7.12,Protocole transactionnel sur la livraison du parking Arobase,voirie_mobilite,adoptee,oui,,,,,oui
+26.7.13,Cession du lot 11 au 28 rue Ampere,patrimoine,adoptee,oui,37,0,2,,oui
+26.7.14,Avis sur le rapport annuel 2025 de l'operation Campus,urbanisme,adoptee,oui,35,0,4,,oui
+26.7.15,Avis sur les derogations au repos dominical 2027,autre,adoptee,oui,,,,,oui
+26.7.16,Attribution des marches de travaux du stade Dumotel,sport,adoptee,oui,37,2,0,,oui
+26.7.17,Accords-cadres de fourniture de denrees alimentaires,marches_publics,adoptee,oui,35,0,4,,oui
+26.7.18,Accords-cadres de fournitures administratives et de papier,marches_publics,adoptee,oui,,,,,oui
+26.7.19,Rapport annuel 2024-2025 de la concession geothermie et reseau de chaleur,environnement,adoptee,oui,,,,5,oui
+26.7.20,Avenant n3 au contrat de delegation geothermie et chaleur,environnement,adoptee,oui,,,,5,oui
+26.7.21,Convention d'export de chaleur avec Bagneux et Chatillon,environnement,adoptee,oui,,,,5,oui
+26.7.22,Rapport d'activite 2025 du SIPPEREC,intercommunalite,prend_acte,oui,,,,,oui
+26.7.23,Rapport d'activite 2025 du SIGEIF,intercommunalite,prend_acte,oui,,,,,oui
+26.7.24,Rapport d'activite 2025 du SIFUREP,intercommunalite,prend_acte,oui,,,,,oui
+26.7.25,Remuneration des agents recenseurs pour 2027,personnel,adoptee,oui,,,,,oui
+26.7.26,Mise a jour du tableau des effectifs,personnel,adoptee,oui,33,0,6,,oui
