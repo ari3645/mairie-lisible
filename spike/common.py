@@ -36,5 +36,9 @@ THEMES = [
     "public_procurement",
     "municipal_property",
     "associations",
+    "governance",
+    "health",
+    "economy_commerce",
+    "international",
     "other",
 ]

@@ -41,7 +41,8 @@ NOTED = re.compile(r"prend acte|donne acte|prend connaissance")
 VOTE_SENTENCE = re.compile(r"apres en avoir delibere[^.;]{0,300}|prend acte[^.;]{0,200}")
 
 N = r"(\d{1,2})"
-FOR = re.compile(N + r" ?voix pour|\bpour ?: ?" + N)
+# "33 voix pour", "pour : 33", or plain "33 voix" (as long as it is not "voix contre")
+FOR = re.compile(N + r" ?voix(?! ?contre)(?: pour)?|\bpour ?: ?" + N)
 AGAINST = re.compile(N + r" ?(?:voix )?contre\b|\bcontre ?: ?" + N)
 ABSTAIN = re.compile(N + r" ?abstentions?\b|\babstentions? ?: ?" + N)
 NOT_VOTING = re.compile(r"ne (?:prend|prennent) pas part")
@@ -71,18 +72,32 @@ def vote_type_from_rules(text):
 
 
 def count_not_voting(t):
-    """Members not taking part: an explicit number, else the names listed before the phrase."""
+    """Members not taking part: an explicit number, else the names listed right before the phrase.
+
+    Names are counted by their civility ("M.", "Mme"...). Only the contiguous list
+    is counted: walking back from the phrase, a civility belongs to the list as
+    long as the gap to the next one is short (a first name and a surname, possibly
+    double). A longer gap means we left the list ("Madame la Maire ou son
+    representant a signer..." in the previous paragraph).
+    """
     m = NOT_VOTING.search(t)
     if not m:
         return None
-    before = t[max(0, m.start() - 250): m.start()]
-    before = re.split(r"(?<!\bm)[.;:]\s", before)[-1]   # same sentence only ("m." is a civility)
-    number = re.search(N + r" ?(?:elus?|conseillers?|membres?)\b", before)
+    before = t[max(0, m.start() - 400): m.start()]
+    number = re.search(N + r" ?(?:elus?|conseillers?|membres?)\b[^.]{0,40}$", before)
     if number:
         return int(number.group(1))
-    names = len(CIVILITY.findall(before))
-    if names:
-        return names
+
+    civilities = list(CIVILITY.finditer(before))
+    count, next_start = 0, len(before)
+    for c in reversed(civilities):
+        gap = before[c.end(): next_start]
+        if len(gap.split()) > 6:
+            break
+        count += 1
+        next_start = c.start()
+    if count:
+        return count
     return 1 if "ne prend pas part" in t[m.start(): m.end()] else None
 
 
@@ -122,21 +137,25 @@ def result_from_vote(vote_type, votes_for, votes_against):
 
 THEME_RULES = [
     ("intercommunal", r"sipperec|sigeif|sifurep|sedif|siaap|syndicat (?:intercommunal|mixte)"),
-    ("staff", r"effectifs|recrutement|personnel|agents?\b|heures? supplementaires|regime indemnitaire|"
-              r"temps de travail|remuneration|comite social"),
+    ("staff", r"effectifs|recrutement|personnel|agents?\b|emplois?\b|heures? supplementaires|"
+              r"regime indemnitaire|temps de travail|remuneration|comite social|centre de gestion|\bcig\b"),
+    ("health", r"vaccination|\bsante\b|\bars\b|centre de sante|prevention sanitaire"),
     ("environment", r"geothermi|chaleur|photovoltai|energie|eclairage public|dechets|"
                     r"vegetalisation|biodiversite|climat"),
     ("sport", r"\bstade|gymnase|piscine|sporti"),
     ("schools_youth", r"\becoles?\b|scolai|periscolaire|creches?|petite enfance|jeunesse|college"),
-    ("social", r"\bccas\b|centre communal d.action sociale|solidarite"),
-    ("associations", r"subvention|associati"),
+    ("budget_finance", r"budget|decision modificative|non-valeur|amortissement|emprunt|\btaxe|"
+                       r"fonds de solidarite|garantie d.emprunt"),
+    ("social", r"\bccas\b|centre communal d.action sociale|action sociale"),
+    ("international", r"cooperation decentralisee|jumelage|international"),
+    ("economy_commerce", r"repos dominical|commer[cs]|marche forain|artisan"),
+    ("associations", r"subvention|\bassociations?\b(?! des maires)|vie associative"),
     ("culture", r"mediatheque|conservatoire|theatre|cinema|musee|bibliotheque"),
     ("public_procurement", r"marches? a procedure|accords?-cadres?|appel d.offres|fournitures?"),
-    ("budget_finance", r"budget|decision modificative|non-valeur|amortissement|emprunt|taxe"),
     ("municipal_property", r"cession|acquisition|retrocession|\bbail\b"),
     ("urban_planning", r"amenagement|urbanisme|\bplu\b|\bzac\b|perimetre d.etudes|expropriation|"
                        r"\bdup\b|permis de construire"),
-    ("other", r"repos dominical"),
+    ("governance", r"conseil municipal|convocation|reglement interieur|\bvoeu|\bmotion|indemnites? des elus"),
 ]
 THEME_PATTERNS = [(theme, re.compile(p)) for theme, p in THEME_RULES]
 

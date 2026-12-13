@@ -29,12 +29,13 @@ from typing import Literal, Optional
 
 from llama_cpp import Llama
 from pydantic import BaseModel, Field, ValidationError
-from rapidfuzz import fuzz
+from rapidfuzz import fuzz, process
 
 from common import OUT, SEG, SPIKE, THEMES
 from rules import (
     NOT_VOTING,
     counts_from_rules,
+    header,
     normalise,
     result_from_vote,
     theme_from_rules,
@@ -73,8 +74,12 @@ THEME_GUIDE = """  budget_finance: budget, budget amendments, taxes, loans, acco
   intercommunal: reports and decisions of intercommunal bodies and syndicates
   public_procurement: generic supplies and services contracts with no specific sector
   municipal_property: buying, selling or renting municipal buildings and land
-  associations: grants and agreements with non-profit associations
-  other: anything else (e.g. shop opening hours, international cooperation)"""
+  associations: grants and agreements with non-profit associations, community life
+  governance: how the council works, councillors, motions and wishes ("voeux"), internal rules
+  health: health centres, vaccination, prevention, medical services
+  economy_commerce: shops, markets, Sunday trading, local businesses
+  international: decentralised cooperation, twinning, international solidarity
+  other: anything that fits none of the above"""
 
 SYSTEM = f"""You extract information from deliberations of French municipal councils.
 Rules:
@@ -91,11 +96,43 @@ Rules:
 {THEME_GUIDE}"""
 
 
-def load_targets(use_all):
+N_EXAMPLES = 5
+
+
+def load_examples(segments):
+    """Annotated deliberations of the dev split, usable as theme examples.
+
+    Never the test split: showing test answers to the model would make the
+    test score meaningless.
+    """
+    with open(SPIKE / "annotations.csv", encoding="utf-8") as fh:
+        dev = {row["ref"]: row["theme"] for row in csv.DictReader(fh) if row["split"] == "dev"}
+    examples = []
+    for seg in segments:
+        if seg["ref"] in dev:
+            first_line = seg["text"][:300].split("\n\n")[0].replace("\n", " ").strip()
+            examples.append({"ref": seg["ref"], "key": header(seg["text"]), "line": first_line, "theme": dev[seg["ref"]]})
+    return examples
+
+
+def similar_examples(seg, examples, k=N_EXAMPLES):
+    """The k annotated examples whose title is closest to this deliberation's title."""
+    pool = [e for e in examples if e["ref"] != seg["ref"]]  # never its own answer
+    if not pool:
+        return []
+    matches = process.extract(header(seg["text"]), [e["key"] for e in pool], scorer=fuzz.token_set_ratio, limit=k)
+    return [pool[index] for _, _, index in matches]
+
+
+def load_segments():
     segments = []
     for f in sorted(SEG.glob("*.jsonl")):
         for line in f.read_text(encoding="utf-8").splitlines():
             segments.append(json.loads(line))
+    return segments
+
+
+def load_targets(segments, use_all):
     if use_all:
         return segments
     with open(SPIKE / "annotations.csv", encoding="utf-8") as fh:
@@ -160,7 +197,9 @@ def main():
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
-    targets = load_targets(args.all)
+    segments = load_segments()
+    targets = load_targets(segments, args.all)
+    examples = load_examples(segments)
     if args.limit:
         targets = targets[: args.limit]
     print(f"{len(targets)} deliberation(s) to process")
@@ -180,11 +219,16 @@ def main():
     with open(out_path, "w", encoding="utf-8") as out:
         for i, seg in enumerate(targets, 1):
             text = seg["text"]
+            shots = similar_examples(seg, examples)
+            hint = ""
+            if shots:
+                hint = "Similar deliberations already classified by a human (theme only, as a guide):\n"
+                hint += "\n".join(f'- "{e["line"][:160]}" -> {e["theme"]}' for e in shots) + "\n\n"
             start = time.time()
             response = llm.create_chat_completion(
                 messages=[
                     {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": f"Deliberation {seg['ref']}:\n\n{text[:MAX_CHARS]}"},
+                    {"role": "user", "content": f"{hint}Deliberation {seg['ref']}:\n\n{text[:MAX_CHARS]}"},
                 ],
                 response_format={"type": "json_object", "schema": schema},
                 temperature=0,

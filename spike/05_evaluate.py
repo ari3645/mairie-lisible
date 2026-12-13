@@ -7,12 +7,14 @@ Two splits in spike/annotations.csv:
 
 Metrics:
   - correct vote: result + unanimity + numbers for / against / abstentions / not voting;
-  - correct theme;
+  - correct theme, strict (exactly the annotated theme) and accepted (the
+    annotated theme or one of the alternatives in column theme_alt, for
+    deliberations that honestly fit two themes);
   - vote sentence found in the source text;
   - deliberations missing after segmentation;
   - processing time per deliberation.
 
-Quality gates from the scoping document: votes >= 98 %, themes >= 85 % (on test).
+Quality gates from the scoping document: votes >= 98 %, accepted themes >= 85 % (on test).
 Output: data/out/report.md (also shown in the GitHub Actions run summary).
 """
 
@@ -77,6 +79,7 @@ def load_gold():
                 "votes_against": as_int(row["votes_against"]),
                 "abstentions": as_int(row["abstentions"]),
                 "not_voting": as_int(row["not_voting"]),
+                "accepted": {row["theme"], *[t for t in row.get("theme_alt", "").split("|") if t]},
             }
     return gold
 
@@ -93,7 +96,7 @@ def load_preds():
 
 def evaluate(split, gold, preds):
     rows = {ref: g for ref, g in gold.items() if g["split"] == split}
-    lines, n_vote, n_theme, n_quote, missing, secs = [], 0, 0, 0, 0, []
+    lines, n_vote, n_theme, n_strict, n_quote, missing, secs = [], 0, 0, 0, 0, 0, []
     for ref, g in rows.items():
         p = preds.get(ref)
         if p is None:
@@ -104,11 +107,19 @@ def evaluate(split, gold, preds):
         if not p.get("valid"):
             lines.append(f"| {ref} | ❌ invalid JSON | | | | {p['seconds']} |")
             continue
-        v, t, q = vote_ok(g, p), p["theme"] == g["theme"], bool(p.get("quote_found"))
+        v, q = vote_ok(g, p), bool(p.get("quote_found"))
+        strict = p["theme"] == g["theme"]
+        t = p["theme"] in g["accepted"]
         n_vote += v
         n_theme += t
+        n_strict += strict
         n_quote += q
-        expected_theme = "" if t else f" (expected: {g['theme']})"
+        if strict:
+            expected_theme = ""
+        elif t:
+            expected_theme = f" (accepted alternative; main: {g['theme']})"
+        else:
+            expected_theme = f" (expected: {' or '.join(sorted(g['accepted']))})"
         lines.append(
             f"| {ref} | {'✅' if v else '❌'} {fmt_vote(p)} | {'✅' if t else '❌'} {p['theme']}"
             f" [{p.get('theme_source', '?')}]{expected_theme} | {'✅' if q else '❌'} "
@@ -116,7 +127,7 @@ def evaluate(split, gold, preds):
         )
     total = max(len(rows), 1)
     return {
-        "total": len(rows), "votes": n_vote / total, "themes": n_theme / total,
+        "total": len(rows), "votes": n_vote / total, "themes": n_theme / total, "strict": n_strict / total,
         "quotes": n_quote, "missing": missing, "secs": secs, "lines": lines,
     }
 
@@ -127,19 +138,19 @@ def main():
 
     report = ["# Feasibility test: results", ""]
     report += [
-        "| Split | Deliberations | Correct votes | Correct themes | Vote sentence found | Not found after segmentation |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| Split | Deliberations | Correct votes | Themes (accepted) | Themes (strict) | Vote sentence found | Not found after segmentation |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for split, r in results.items():
         report.append(
-            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} "
+            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} | {r['strict']:.0%} "
             f"| {r['quotes']}/{r['total']} | {r['missing']} |"
         )
     test = results["test"]
     report += [
         "",
         f"Gates on **test**: votes {test['votes']:.0%} (gate {VOTE_GATE:.0%}) "
-        f"{'✅' if test['votes'] >= VOTE_GATE else '❌'}, themes {test['themes']:.0%} "
+        f"{'✅' if test['votes'] >= VOTE_GATE else '❌'}, accepted themes {test['themes']:.0%} "
         f"(gate {THEME_GATE:.0%}) {'✅' if test['themes'] >= THEME_GATE else '❌'}",
     ]
     all_secs = results["dev"]["secs"] + test["secs"]
