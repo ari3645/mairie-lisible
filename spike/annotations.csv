@@ -1,21 +1,70 @@
-ref,title,theme,result,unanimous,votes_for,votes_against,abstentions,not_voting,verified
-26.7.7,Budget amendment no 1 for 2026,budget_finance,adopted,no,33,2,4,,no
-26.7.8,Commitment of 2027 capital spending before the budget vote,budget_finance,adopted,no,37,0,2,,no
-26.7.9,Advance on the 2027 grant to the CCAS (social services),social,adopted,no,26,0,3,10,no
-26.7.10,Advance on the 2027 grant to AGAESCC,associations,adopted,no,31,0,3,5,no
-26.7.11,Reimbursement agreement for the Arcueil-Cachan hub study,urban_planning,adopted,no,35,0,4,,no
-26.7.12,Settlement agreement on the delivery of the Arobase car park,roads_mobility,adopted,yes,,,,,no
-26.7.13,Sale of lot 11 at 28 rue Ampere,municipal_property,adopted,no,37,0,2,,no
-26.7.14,Opinion on the 2025 annual report of the Campus project,urban_planning,adopted,no,35,0,4,,no
-26.7.15,Opinion on Sunday trading exemptions for 2027,other,adopted,yes,,,,,no
-26.7.16,Award of construction contracts for the Dumotel stadium,sport,adopted,no,37,2,0,,no
-26.7.17,Framework agreements for food supplies,public_procurement,adopted,no,35,0,4,,no
-26.7.18,Framework agreements for office and paper supplies,public_procurement,adopted,yes,,,,,no
-26.7.19,2024-2025 annual report of the geothermal and heating network concession,environment,adopted,yes,,,,5,no
-26.7.20,Amendment no 3 to the geothermal and heating concession contract,environment,adopted,yes,,,,5,no
-26.7.21,Heat export agreement with Bagneux and Chatillon,environment,adopted,yes,,,,5,no
-26.7.22,SIPPEREC 2025 activity report,intercommunal,noted,no,,,,,no
-26.7.23,SIGEIF 2025 activity report,intercommunal,noted,no,,,,,no
-26.7.24,SIFUREP 2025 activity report,intercommunal,noted,no,,,,,no
-26.7.25,Pay of census agents for 2027,staff,adopted,yes,,,,,no
-26.7.26,Update of the staff establishment table,staff,adopted,no,33,0,6,,no
+ref,split,title,theme,result,unanimous,votes_for,votes_against,abstentions,not_voting,verified
+26.7.7,dev,Budget amendment no 1 for 2026,budget_finance,adopted,no,33,2,4,,yes
+26.7.8,dev,Commitment of 2027 capital spending before the budget vote,budget_finance,adopted,no,37,,2,,yes
+26.7.9,dev,Advance on the 2027 grant to the CCAS (social services),social,adopted,no,26,,3,10,yes
+26.7.10,dev,Advance on the 2027 grant to AGAESCC,associations,adopted,no,31,,3,5,yes
+26.7.11,dev,Reimbursement agreement for the Arcueil-Cachan hub study,urban_planning,adopted,no,35,,4,,yes
+26.7.12,dev,Settlement agreement on the delivery of the Arobase car park,roads_mobility,adopted,yes,,,,,yes
+26.7.13,dev,Sale of the flat at 28 rue Ampere (lot 11),municipal_property,adopted,no,37,,2,,yes
+26.7.14,dev,Opinion on the 2025 report of the Campus development project,urban_planning,adopted,no,35,,4,,yes
+26.7.15,dev,Opinion on Sunday trading exemptions for 2027,other,adopted,yes,,,,,yes
+26.7.16,dev,Construction contract for the Dumotel stadium changing rooms and club house,sport,adopted,no,37,2,,,yes
+26.7.17,dev,Contracts for food supplies,public_procurement,adopted,no,35,,4,,yes
+26.7.18,dev,Contracts for office and paper supplies,public_procurement,adopted,yes,,,,,yes
+26.7.19,dev,2024-2025 annual report of the geothermal and heating network concession,environment,adopted,yes,,,,5,yes
+26.7.20,dev,Amendment no 3 to the geothermal and heating network contract,environment,adopted,yes,,,,5,yes
+26.7.21,dev,Heat export agreement with Bagneux and Chatillon,environment,adopted,yes,,,,5,yes
+26.7.22,dev,SIPPEREC 2025 activity report,intercommunal,noted,no,,,,,yes
+26.7.23,dev,SIGEIF 2025 activity report,intercommunal,noted,no,,,,,yes
+26.7.24,dev,SIFUREP 2025 activity report,intercommunal,noted,no,,,,,yes
+26.7.25,dev,Pay of census agents for 2027,staff,adopted,yes,,,,,yes
+26.7.26,dev,Update of the staff establishment table,staff,adopted,no,33,,6,,yes
+26.7.27,dev,Recruitment on contracts for existing posts,staff,adopted,no,33,,6,,yes
+26.7.28,dev,Agreement to join the Prevenir service offer,staff,adopted,yes,,,,,yes
+26.7.29,dev,Working time arrangement (4 or 4.5 day week trial),staff,adopted,yes,,,,,yes
+26.7.31,dev,Reform of the advisory council for community life and its rules,associations,adopted,yes,,,,,yes
+26.7.32,dev,2026 grant to the Friends of the National Resistance Museum,associations,adopted,yes,,,,,yes
+26.7.33,dev,Grant to Tremplin 94,associations,adopted,yes,,,,,yes
+26.7.34,dev,Partnership with EPMO-VGE and the Metropole du Grand Paris (holiday and music programmes),culture,adopted,yes,,,,,yes
+26.7.35,dev,Decentralised cooperation agreement with the town of Ambositra,other,adopted,no,35,,4,,yes
+26.7.36,dev,Partnership agreement for the Territoires Volontaires programme,other,adopted,no,35,,4,,yes
+26.7.37,dev,CAF funding agreements for the three municipal nurseries,schools_youth,adopted,yes,,,,,yes
+26.6.16,dev,Validation of the urgency of the council convocation,other,adopted,yes,,,,,yes
+26.6.17,dev,Update of overtime pay rules (IHTS),staff,adopted,yes,,,,,yes
+26.5.32,test,Exceptional contribution to the AMF fund for disaster-hit towns in Gironde,other,adopted,yes,,,,,yes
+26.5.33,test,2026 write-offs of unrecoverable debts,budget_finance,adopted,no,33,,4,,yes
+26.5.34,test,Correction of depreciation of capital grants,budget_finance,adopted,yes,,,,,yes
+26.5.35,test,Correction of third-party account operations,budget_finance,adopted,yes,,,,,yes
+26.5.36,test,Report on the use of the Ile-de-France regional solidarity fund,budget_finance,noted,no,,,,,yes
+26.5.37,test,2025 annual report of the SADEV94 representatives,urban_planning,adopted,no,32,,4,1,yes
+26.5.38,test,2025 annual report of the SPLA Grand-Orly Seine Bievre representatives,urban_planning,adopted,yes,,,,2,yes
+26.5.39,test,Review of 2025 property acquisitions and sales,municipal_property,noted,no,,,,,yes
+26.5.40,test,Agreement on decorating trees along departmental roads,other,adopted,yes,,,,,yes
+26.5.41,test,Amendments to delegated project management (solar plant and roofs),environment,adopted,yes,,,,,yes
+26.5.42,test,Sale of the townhouse at 23/25 rue Amedee Picard,municipal_property,adopted,no,36,,1,,yes
+26.5.43,test,Sale of the house at 11 sentier Dupuis,municipal_property,adopted,no,36,,1,,yes
+26.5.44,test,Return of the commercial premises at 1 rue Camille Desmoulins,municipal_property,adopted,yes,,,,,yes
+26.5.45,test,Opinion on the Amedee Picard-Belle Image study perimeter,urban_planning,adopted,yes,,,,,yes
+26.5.46,test,Public utility declaration and expropriation at 35 avenue Carnot,urban_planning,adopted,yes,,,,,yes
+26.5.47,test,Purchase of business premises at 29/43 rue Guichard,municipal_property,adopted,yes,,,,,yes
+26.5.48,test,Membership of the Cooperative Fonciere Francilienne,urban_planning,adopted,no,32,4,,1,yes
+26.5.49,test,Application for the regional animal-friendly town label,other,adopted,yes,,,,,yes
+26.5.50,test,Sale of IT equipment to councillors and senior staff,other,adopted,yes,,,,,yes
+26.5.51,test,Allowance scheme for the municipal police,staff,adopted,yes,,,,,yes
+26.5.52,test,Update of the staff establishment table,staff,adopted,no,35,,2,,yes
+26.5.53,test,Recruitment on contracts for existing posts,staff,adopted,no,33,,4,,yes
+26.5.54,test,Home parking of service vehicles,staff,adopted,yes,,,,,yes
+26.5.55,test,Cabinet staff posts,staff,adopted,no,33,,4,,yes
+26.5.56,test,Protocol for the staff committee (CST) elections,staff,adopted,yes,,,,,yes
+26.5.57,test,Free temporary use of public space for associations,associations,adopted,yes,,,,7,yes
+26.5.58,test,Premises agreement for a school support centre (Paul Doumer school),schools_youth,adopted,yes,,,,,yes
+26.5.59,test,IMPULSE support scheme for temporarily excluded secondary pupils,schools_youth,adopted,yes,,,,,yes
+26.5.60,test,Revision of the Youth Fund rules,schools_youth,adopted,yes,,,,,yes
+26.5.61,test,Membership of the Vacances Voyages Loisirs association,associations,adopted,yes,,,,,yes
+26.5.62,test,CAF agreement for the local parenting support fund,social,adopted,yes,,,,,yes
+26.5.63,test,CAF agreement on childcare access for vulnerable families,schools_youth,adopted,yes,,,,,yes
+26.5.64,test,CAF 2027-2031 territorial agreement (CTG),social,adopted,yes,,,,,yes
+26.5.65,test,Transport for associations and secondary schools in 2026,associations,adopted,yes,,,,7,yes
+26.5.66,test,Grant to the Coeur de Cachan traders association,associations,adopted,yes,,,,,yes
+26.5.67,test,ARS agreement for HPV and meningococcal vaccination (2026-2030),social,adopted,yes,,,,,yes
+26.5.68,test,Motion in defence of public schools,schools_youth,adopted,yes,,,,,yes

@@ -2,36 +2,108 @@
 
 Rules are cheap, explainable and stable. The model is only used when no rule
 applies. Keep every rule generic to French municipal vocabulary: a rule that
-only fits the test documents would inflate the score without helping on new
-towns (always re-check on a held-out session).
+only fits the documents it was written on would inflate the score without
+helping on new towns. Rules are tuned on the "dev" split of
+spike/annotations.csv only; the "test" split measures how well they generalise.
 """
 
 import re
 
-# --- Vote type ------------------------------------------------------------
+ACCENTS = str.maketrans("àâäçéèêëîïôöùûüÿœÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸŒ", "aaaceeeeiioouuuyoAAACEEEEIIOOUUUYO")
 
-UNANIMOUS = re.compile(r"unanimit", re.I)
-MAJORITY = re.compile(r"majorit|voix\s+pour|\bpour\s*:\s*\d", re.I)
-NOTED = re.compile(r"prend\s+acte|donne\s+acte|communication\s+(?:au|du)\s+conseil", re.I)
+
+def normalise(text):
+    """Lowercase, strip accents and fix the most common OCR confusions."""
+    t = re.sub(r"(?<=[a-zà-ÿ])I(?=[a-zà-ÿ])", "l", text)   # "déIibéré" -> "délibéré"
+    t = re.sub(r"\bI(?=['’][a-zà-ÿ])", "l", t)               # "I'unanimité" -> "l'unanimité"
+    t = t.translate(ACCENTS).lower()
+    t = re.sub(r"\bi([ae])\b", r"l\1", t)                    # "Ie" / "Ia" -> "le" / "la"
+    return re.sub(r"\s+", " ", t)
+
+
+# --- Header (title area) --------------------------------------------------
+
+HEADER_END = re.compile(r"\b(?:vu|considerant|le conseil|rapporteur|apres en avoir)\b")
+
+
+def header(text, max_chars=400):
+    """The title area: from the reference number to the first 'Vu', 'Le Conseil'..."""
+    t = normalise(text[:2000])
+    m = HEADER_END.search(t, 8)
+    return t[: m.start() if m else max_chars][:max_chars]
+
+
+# --- Vote -----------------------------------------------------------------
+
+UNANIMOUS = re.compile(r"unanimit")
+MAJORITY = re.compile(r"majorit|voix pour|\bpour ?: ?\d")
+NOTED = re.compile(r"prend acte|donne acte|prend connaissance")
+VOTE_SENTENCE = re.compile(r"apres en avoir delibere[^.;]{0,300}|prend acte[^.;]{0,200}")
+
+N = r"(\d{1,2})"
+FOR = re.compile(N + r" ?voix pour|\bpour ?: ?" + N)
+AGAINST = re.compile(N + r" ?(?:voix )?contre\b|\bcontre ?: ?" + N)
+ABSTAIN = re.compile(N + r" ?abstentions?\b|\babstentions? ?: ?" + N)
+NOT_VOTING = re.compile(r"ne (?:prend|prennent) pas part")
+CIVILITY = re.compile(r"\b(?:m\.|mme|mmes|monsieur|madame|messieurs)\s")
+
+
+def _first_number(pattern, t):
+    m = pattern.search(t)
+    if not m:
+        return None
+    return int(next(g for g in m.groups() if g))
 
 
 def vote_type_from_rules(text):
     """Return 'unanimous', 'majority', 'no_vote' or None when unsure.
 
-    Order matters: a deliberation voted by majority can still contain the
-    words "prend acte" elsewhere, so explicit vote wording wins.
+    Explicit vote wording wins over "prend acte", which can appear elsewhere.
     """
-    if UNANIMOUS.search(text):
+    t = normalise(text)
+    if UNANIMOUS.search(t):
         return "unanimous"
-    if MAJORITY.search(text):
+    if MAJORITY.search(t):
         return "majority"
-    if NOTED.search(text):
+    if NOTED.search(t):
         return "no_vote"
     return None
 
 
+def count_not_voting(t):
+    """Members not taking part: an explicit number, else the names listed before the phrase."""
+    m = NOT_VOTING.search(t)
+    if not m:
+        return None
+    before = t[max(0, m.start() - 250): m.start()]
+    before = re.split(r"(?<!\bm)[.;:]\s", before)[-1]   # same sentence only ("m." is a civility)
+    number = re.search(N + r" ?(?:elus?|conseillers?|membres?)\b", before)
+    if number:
+        return int(number.group(1))
+    names = len(CIVILITY.findall(before))
+    if names:
+        return names
+    return 1 if "ne prend pas part" in t[m.start(): m.end()] else None
+
+
+def counts_from_rules(text):
+    """Vote numbers read directly from the text. None means 'not written'."""
+    t = normalise(text)
+    return {
+        "votes_for": _first_number(FOR, t),
+        "votes_against": _first_number(AGAINST, t),
+        "abstentions": _first_number(ABSTAIN, t),
+        "not_voting": count_not_voting(t),
+    }
+
+
+def vote_quote_from_rules(text):
+    m = VOTE_SENTENCE.search(normalise(text))
+    return m.group(0).strip() if m else None
+
+
 def result_from_vote(vote_type, votes_for, votes_against):
-    """Derive the result in code instead of asking the model for a label."""
+    """The result is computed, never chosen by the model."""
     if vote_type == "no_vote":
         return "noted"
     if vote_type == "unanimous":
@@ -44,30 +116,33 @@ def result_from_vote(vote_type, votes_for, votes_against):
 
 
 # --- Theme ----------------------------------------------------------------
-# Checked in order; the first match wins. Applied to the beginning of the
-# deliberation (its title area), not to the whole text, which often cites
-# unrelated earlier decisions.
+# Applied to the header only (the full text cites unrelated bodies and earlier
+# decisions). Checked in order; the first match wins. Sector rules come before
+# procedure rules: a works contract for a stadium is "sport", not procurement.
 
 THEME_RULES = [
-    ("intercommunal", r"sipperec|sigeif|sifurep|sedif|siaap|syndicat intercommunal|"
-                      r"etablissement public territorial|\bept\b|metropole du grand paris"),
-    ("staff", r"tableau des effectifs|personnel communal|agents? (?:municipaux|recenseurs)|"
-              r"heures supplementaires|remuneration des agents|regime indemnitaire|"
-              r"temps de travail"),
-    ("environment", r"geothermi|reseau de chaleur|energie|eclairage public|dechets|"
+    ("intercommunal", r"sipperec|sigeif|sifurep|sedif|siaap|syndicat (?:intercommunal|mixte)"),
+    ("staff", r"effectifs|recrutement|personnel|agents?\b|heures? supplementaires|regime indemnitaire|"
+              r"temps de travail|remuneration|comite social"),
+    ("environment", r"geothermi|chaleur|photovoltai|energie|eclairage public|dechets|"
                     r"vegetalisation|biodiversite|climat"),
-    ("social", r"\bccas\b|centre communal d.action sociale|solidarite|logement social"),
-    ("schools_youth", r"\becoles?\b|scolaire|periscolaire|creche|petite enfance|jeunesse|cantine"),
-    ("sport", r"\bstade\b|gymnase|piscine|sporti"),
-    ("culture", r"mediatheque|conservatoire|theatre|cinema|musee|culturel"),
+    ("sport", r"\bstade|gymnase|piscine|sporti"),
+    ("schools_youth", r"\becoles?\b|scolai|periscolaire|creches?|petite enfance|jeunesse|college"),
+    ("social", r"\bccas\b|centre communal d.action sociale|solidarite"),
+    ("associations", r"subvention|associati"),
+    ("culture", r"mediatheque|conservatoire|theatre|cinema|musee|bibliotheque"),
+    ("public_procurement", r"marches? a procedure|accords?-cadres?|appel d.offres|fournitures?"),
+    ("budget_finance", r"budget|decision modificative|non-valeur|amortissement|emprunt|taxe"),
+    ("municipal_property", r"cession|acquisition|retrocession|\bbail\b"),
+    ("urban_planning", r"amenagement|urbanisme|\bplu\b|\bzac\b|perimetre d.etudes|expropriation|"
+                       r"\bdup\b|permis de construire"),
+    ("other", r"repos dominical"),
 ]
-THEME_PATTERNS = [(theme, re.compile(p, re.I)) for theme, p in THEME_RULES]
-
-ACCENTS = str.maketrans("àâäçéèêëîïôöùûüÿœ", "aaaceeeeiioouuuyo")
+THEME_PATTERNS = [(theme, re.compile(p)) for theme, p in THEME_RULES]
 
 
-def theme_from_rules(text, head_chars=600):
-    head = text[:head_chars].lower().translate(ACCENTS)
+def theme_from_rules(text):
+    head = header(text)
     for theme, pattern in THEME_PATTERNS:
         if pattern.search(head):
             return theme

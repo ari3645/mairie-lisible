@@ -1,12 +1,18 @@
-"""Step 5: compare the model's answers with the hand-made annotations.
+"""Step 5: compare the extraction with the hand-checked annotations.
+
+Two splits in spike/annotations.csv:
+  - dev:  deliberations used to write and tune the rules and the prompt;
+  - test: deliberations never used for tuning. Only this score says how well
+          the pipeline will do on new documents.
 
 Metrics:
-  - correct vote: result + unanimity + numbers for / against / abstentions;
+  - correct vote: result + unanimity + numbers for / against / abstentions / not voting;
   - correct theme;
-  - vote quote found in the source text (guard against made-up content);
+  - vote sentence found in the source text;
+  - deliberations missing after segmentation;
   - processing time per deliberation.
 
-Quality gates from the scoping document: votes >= 98 %, themes >= 85 %.
+Quality gates from the scoping document: votes >= 98 %, themes >= 85 % (on test).
 Output: data/out/report.md (also shown in the GitHub Actions run summary).
 """
 
@@ -36,8 +42,10 @@ def vote_ok(gold, pred):
         return False
     if gold["result"] == "noted":
         return True
+    if zero_if_none(pred.get("not_voting")) != zero_if_none(gold["not_voting"]):
+        return False
     if gold["unanimous"]:
-        return bool(pred.get("unanimous")) and not zero_if_none(pred.get("votes_against")) and not zero_if_none(pred.get("abstentions"))
+        return bool(pred.get("unanimous"))
     return (
         not pred.get("unanimous")
         and pred.get("votes_for") == gold["votes_for"]
@@ -46,9 +54,21 @@ def vote_ok(gold, pred):
     )
 
 
-def main():
+def fmt_vote(p):
+    if p.get("unanimous"):
+        s = "unanimous"
+    elif p.get("result") == "noted":
+        s = "noted"
+    else:
+        s = f"{p.get('votes_for')}/{p.get('votes_against')}/{p.get('abstentions')}"
+    if p.get("not_voting"):
+        s += f", {p['not_voting']} not voting"
+    return f"{p.get('result')} ({s})"
+
+
+def load_gold():
+    gold = {}
     with open(SPIKE / "annotations.csv", encoding="utf-8") as fh:
-        gold = {}
         for row in csv.DictReader(fh):
             gold[row["ref"]] = {
                 **row,
@@ -56,58 +76,88 @@ def main():
                 "votes_for": as_int(row["votes_for"]),
                 "votes_against": as_int(row["votes_against"]),
                 "abstentions": as_int(row["abstentions"]),
+                "not_voting": as_int(row["not_voting"]),
             }
+    return gold
 
+
+def load_preds():
     preds = {}
     path = OUT / "predictions.jsonl"
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             p = json.loads(line)
             preds[p["ref"]] = p
+    return preds
 
-    lines, n_vote, n_theme, n_quote, n_valid, secs = [], 0, 0, 0, 0, []
-    for ref, g in gold.items():
+
+def evaluate(split, gold, preds):
+    rows = {ref: g for ref, g in gold.items() if g["split"] == split}
+    lines, n_vote, n_theme, n_quote, missing, secs = [], 0, 0, 0, 0, []
+    for ref, g in rows.items():
         p = preds.get(ref)
         if p is None:
-            lines.append(f"| {ref} | missing | | | |")
+            missing += 1
+            lines.append(f"| {ref} | ❌ not found after segmentation | | | | |")
             continue
         secs.append(p["seconds"])
         if not p.get("valid"):
-            lines.append(f"| {ref} | invalid JSON | | | {p['seconds']} |")
+            lines.append(f"| {ref} | ❌ invalid JSON | | | | {p['seconds']} |")
             continue
-        n_valid += 1
         v, t, q = vote_ok(g, p), p["theme"] == g["theme"], bool(p.get("quote_found"))
         n_vote += v
         n_theme += t
         n_quote += q
-        detail = f"{p['result']}, unanimous={p['unanimous']}, {p.get('votes_for')}/{p.get('votes_against')}/{p.get('abstentions')}"
+        expected_theme = "" if t else f" (expected: {g['theme']})"
         lines.append(
-            f"| {ref} | {'✅' if v else '❌'} {detail} | {'✅' if t else '❌'} {p['theme']} [{p.get('theme_source', '?')}] (expected: {g['theme']}) "
-            f"| {'✅' if q else '❌'} | {p['seconds']} |"
+            f"| {ref} | {'✅' if v else '❌'} {fmt_vote(p)} | {'✅' if t else '❌'} {p['theme']}"
+            f" [{p.get('theme_source', '?')}]{expected_theme} | {'✅' if q else '❌'} "
+            f"| {p.get('counts_source', '?')} | {p['seconds']} |"
         )
+    total = max(len(rows), 1)
+    return {
+        "total": len(rows), "votes": n_vote / total, "themes": n_theme / total,
+        "quotes": n_quote, "missing": missing, "secs": secs, "lines": lines,
+    }
 
-    total = len(gold)
-    pv, pt = n_vote / total, n_theme / total
-    unverified = sum(1 for g in gold.values() if g.get("verified", "").strip().lower() != "yes")
 
-    report = [
-        "# Feasibility test: results",
-        "",
-        f"- Deliberations evaluated: {total} (processed by the model: {len(preds)}, valid JSON: {n_valid})",
-        f"- **Correct votes: {pv:.0%}** (gate: {VOTE_GATE:.0%}) {'✅' if pv >= VOTE_GATE else '❌'}",
-        f"- **Correct themes: {pt:.0%}** (gate: {THEME_GATE:.0%}) {'✅' if pt >= THEME_GATE else '❌'}",
-        f"- Vote quotes found in the source text: {n_quote}/{total}",
+def main():
+    gold, preds = load_gold(), load_preds()
+    results = {split: evaluate(split, gold, preds) for split in ("dev", "test")}
+
+    report = ["# Feasibility test: results", ""]
+    report += [
+        "| Split | Deliberations | Correct votes | Correct themes | Vote sentence found | Not found after segmentation |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
-    if secs:
-        report.append(f"- Time per deliberation: median {statistics.median(secs):.0f} s, max {max(secs):.0f} s")
-    if unverified:
-        report.append(f"- WARNING: {unverified} annotation(s) not yet checked by hand (column `verified`)")
+    for split, r in results.items():
+        report.append(
+            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} "
+            f"| {r['quotes']}/{r['total']} | {r['missing']} |"
+        )
+    test = results["test"]
     report += [
         "",
-        "| Ref. | Vote (result, unanimity, for/against/abst.) | Theme | Quote | Seconds |",
-        "| --- | --- | --- | --- | --- |",
-        *lines,
+        f"Gates on **test**: votes {test['votes']:.0%} (gate {VOTE_GATE:.0%}) "
+        f"{'✅' if test['votes'] >= VOTE_GATE else '❌'}, themes {test['themes']:.0%} "
+        f"(gate {THEME_GATE:.0%}) {'✅' if test['themes'] >= THEME_GATE else '❌'}",
     ]
+    all_secs = results["dev"]["secs"] + test["secs"]
+    if all_secs:
+        report.append(f"Time per deliberation: median {statistics.median(all_secs):.0f} s, max {max(all_secs):.0f} s")
+    unverified = sum(1 for g in gold.values() if g.get("verified", "").strip().lower() != "yes")
+    if unverified:
+        report.append(f"WARNING: {unverified} annotation(s) not yet checked by hand (column `verified`)")
+
+    for split, r in results.items():
+        report += [
+            "",
+            f"## Detail: {split}",
+            "",
+            "| Ref. | Vote | Theme [source] | Sentence | Counts source | Seconds |",
+            "| --- | --- | --- | --- | --- | --- |",
+            *r["lines"],
+        ]
 
     text = "\n".join(report) + "\n"
     (OUT / "report.md").write_text(text, encoding="utf-8")

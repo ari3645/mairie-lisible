@@ -1,20 +1,20 @@
-"""Step 4: have the model extract structured data from each deliberation.
+"""Step 4: extract structured data from each deliberation.
+
+Rules first, model second (see spike/rules.py):
+  - vote type, vote numbers and the vote sentence are read by rules from the text;
+  - the result (adopted / rejected / noted) is always computed in code;
+  - the model writes what only a model can: the title and the plain-French
+    summary, and picks the theme when no rule applies. Its vote numbers are only
+    used as a fallback when the rules find nothing.
 
 Model: Qwen3-4B-Instruct-2507, 4-bit quantized (GGUF), run on CPU with
-llama.cpp. Output is constrained by a JSON schema: the model cannot produce
-anything other than valid JSON.
+llama.cpp. Output is constrained by a JSON schema.
 
-By default, only the deliberations listed in spike/annotations.csv are
-processed (the ones we can evaluate).
+By default, only the deliberations listed in spike/annotations.csv are processed.
 
 Optional environment variables:
   MODEL_REPO  (default: unsloth/Qwen3-4B-Instruct-2507-GGUF)
   MODEL_FILE  (default: *Q4_K_M.gguf)
-
-Rules first, model second (see spike/rules.py):
-  - the vote type and the theme come from deterministic rules when they apply;
-  - the result (adopted / rejected / noted) is always computed in code from the
-    vote type and the numbers, never chosen by the model.
 
 Usage: python spike/04_llm_extract.py [--all] [--limit N]
 Output: data/out/predictions.jsonl
@@ -32,25 +32,32 @@ from pydantic import BaseModel, Field, ValidationError
 from rapidfuzz import fuzz
 
 from common import OUT, SEG, SPIKE, THEMES
-from rules import result_from_vote, theme_from_rules, vote_type_from_rules
+from rules import (
+    NOT_VOTING,
+    counts_from_rules,
+    normalise,
+    result_from_vote,
+    theme_from_rules,
+    vote_quote_from_rules,
+    vote_type_from_rules,
+)
 
-MAX_CHARS = 12000  # longer texts are truncated (rare for a single deliberation)
+# The beginning of a deliberation holds the title, the context and the decision;
+# the long tail is mostly "Vu..." references. Less text read = faster on CPU.
+MAX_CHARS = 5000
 
 Theme = Literal[tuple(THEMES)]  # type: ignore[valid-type]
 
 
 class Deliberation(BaseModel):
     title: str = Field(description="Subject of the deliberation, one line, in French")
+    summary_fr: str = Field(description="What was decided and why it matters to residents, in plain French, 2 to 3 sentences")
     theme: Theme
-    vote_type: Literal["unanimous", "majority", "no_vote"] = Field(
-        description="unanimous = 'à l'unanimité'; majority = vote with numbers for/against; no_vote = 'prend acte', no vote"
-    )
-    votes_for: Optional[int] = Field(description="Number of votes for, null if not stated")
-    votes_against: Optional[int] = Field(description="Number of votes against, null if not stated")
-    abstentions: Optional[int] = Field(description="Number of abstentions, null if not stated")
-    not_voting: Optional[int] = Field(description="Members not taking part in the vote, null if not stated")
-    summary_fr: str = Field(description="Summary in plain French, 2 sentences maximum")
-    vote_quote: str = Field(description="Sentence copied word for word from the text that states the vote result")
+    vote_type: Literal["unanimous", "majority", "no_vote"]
+    votes_for: Optional[int] = Field(description="Number of votes for, null if not written")
+    votes_against: Optional[int] = Field(description="Number of votes against, null if not written")
+    abstentions: Optional[int] = Field(description="Number of abstentions, null if not written")
+    not_voting: Optional[int] = Field(description="Members who do not take part in the vote ('ne prennent pas part'), null if none")
 
 
 THEME_GUIDE = """  budget_finance: budget, budget amendments, taxes, loans, accounts
@@ -58,30 +65,30 @@ THEME_GUIDE = """  budget_finance: budget, budget amendments, taxes, loans, acco
   schools_youth: schools, canteens, nurseries, youth services
   roads_mobility: streets, parking, traffic, public transport, cycling
   environment: energy, heating networks, green spaces, waste, climate
-  culture: libraries, theatres, events, heritage
+  culture: libraries, theatres, museums, events, heritage
   sport: sports facilities and clubs
-  social: social services (CCAS), housing aid, seniors, solidarity
+  social: social services (CCAS), housing aid, seniors, health, solidarity
   public_safety: municipal police, CCTV, crime prevention
   staff: municipal employees, jobs, pay, working time
   intercommunal: reports and decisions of intercommunal bodies and syndicates
   public_procurement: generic supplies and services contracts with no specific sector
   municipal_property: buying, selling or renting municipal buildings and land
   associations: grants and agreements with non-profit associations
-  other: anything else (e.g. shop opening hours)"""
+  other: anything else (e.g. shop opening hours, international cooperation)"""
 
 SYSTEM = f"""You extract information from deliberations of French municipal councils.
 Rules:
 - Answer only from the provided text. Never invent anything.
-- If a number is not written in the text, use null.
+- The text comes from OCR and may contain errors ("Ie" for "le", "déIibéré"). Correct them mentally.
+- title and summary_fr must be written in French, in plain language a resident understands.
 - vote_type: "unanimous" if the text says "à l'unanimité"; "majority" if it gives numbers of votes
   or says "à la majorité"; "no_vote" only if the council merely "prend acte" without any vote.
-- The text comes from OCR and may contain errors ("Ie" for "le", "déIibéré"). Correct them mentally.
-- theme: pick exactly one of the themes below. Choose the area of public life that residents would
-  care about, not the administrative procedure. A grant is classified by who receives it, a works
-  contract by what is built.
-{THEME_GUIDE}
-- title and summary_fr must be written in French, in plain language.
-- vote_quote: copy exactly the sentence of the text that states the vote."""
+- Vote numbers: copy them only if they are written; otherwise null. Members who "ne prennent pas
+  part au vote" are not_voting, never abstentions.
+- theme: pick exactly one theme below. Choose the area of public life residents care about, not
+  the administrative procedure. A grant is classified by who receives it, a works contract by what
+  is built.
+{THEME_GUIDE}"""
 
 
 def load_targets(use_all):
@@ -98,6 +105,53 @@ def load_targets(use_all):
     if missing:
         print(f"WARNING annotated references not found after segmentation: {sorted(missing)}")
     return targets
+
+
+def combine(model, text):
+    """Merge rule results and model output; record where each field came from."""
+    rule_vote = vote_type_from_rules(text)
+    rule_counts = counts_from_rules(text)
+    rule_theme = theme_from_rules(text)
+    quote = vote_quote_from_rules(text)
+
+    vote_type = rule_vote or model["vote_type"]
+    out = {
+        "title": model["title"],
+        "summary_fr": model["summary_fr"],
+        "vote_type": vote_type,
+        "vote_source": "rule" if rule_vote else "model",
+        "theme": rule_theme or model["theme"],
+        "theme_source": "rule" if rule_theme else "model",
+        "model_theme": model["theme"],
+    }
+
+    keys = ("votes_for", "votes_against", "abstentions")
+    if vote_type == "majority":
+        # When the rules found the vote line, trust them (None = not written).
+        # Only fall back to the model when the rules found no number at all.
+        found = any(rule_counts[k] is not None for k in keys)
+        for k in keys:
+            out[k] = rule_counts[k] if found else model[k]
+        out["counts_source"] = "rule" if found else "model"
+    else:
+        # Unanimous or no vote: there are no for / against / abstention numbers.
+        for k in keys:
+            out[k] = None
+        out["counts_source"] = "rule"
+    if vote_type == "no_vote" or not NOT_VOTING.search(normalise(text)):
+        out["not_voting"] = None
+    elif rule_counts["not_voting"] is not None:
+        out["not_voting"] = rule_counts["not_voting"]
+    else:
+        out["not_voting"] = model["not_voting"]
+
+    out["unanimous"] = vote_type == "unanimous"
+    out["result"] = result_from_vote(vote_type, out["votes_for"], out["votes_against"])
+
+    # Guard against made-up content: the vote sentence must exist in the text.
+    out["vote_quote"] = quote
+    out["quote_found"] = quote is not None and fuzz.partial_ratio(quote, normalise(text)) >= 90
+    return out
 
 
 def main():
@@ -125,39 +179,24 @@ def main():
     out_path = OUT / "predictions.jsonl"
     with open(out_path, "w", encoding="utf-8") as out:
         for i, seg in enumerate(targets, 1):
-            text = seg["text"][:MAX_CHARS]
+            text = seg["text"]
             start = time.time()
             response = llm.create_chat_completion(
                 messages=[
                     {"role": "system", "content": SYSTEM},
-                    {"role": "user", "content": f"Deliberation {seg['ref']}:\n\n{text}"},
+                    {"role": "user", "content": f"Deliberation {seg['ref']}:\n\n{text[:MAX_CHARS]}"},
                 ],
                 response_format={"type": "json_object", "schema": schema},
                 temperature=0,
-                max_tokens=700,
+                max_tokens=600,
             )
             seconds = round(time.time() - start, 1)
             raw = response["choices"][0]["message"]["content"]
 
             record = {"document": seg["document"], "ref": seg["ref"], "seconds": seconds}
             try:
-                data = Deliberation.model_validate_json(raw).model_dump()
-
-                # Rules override the model when they apply.
-                rule_vote = vote_type_from_rules(text)
-                rule_theme = theme_from_rules(text)
-                vote_type = rule_vote or data["vote_type"]
-                data["vote_source"] = "rule" if rule_vote else "model"
-                data["model_theme"] = data["theme"]
-                data["theme"] = rule_theme or data["theme"]
-                data["theme_source"] = "rule" if rule_theme else "model"
-                data["vote_type"] = vote_type
-                data["unanimous"] = vote_type == "unanimous"
-                data["result"] = result_from_vote(vote_type, data["votes_for"], data["votes_against"])
-
-                # Does the quoted sentence really exist in the source text?
-                score = fuzz.partial_ratio(data["vote_quote"].lower(), text.lower())
-                record.update(data, quote_found=score >= 90, quote_score=score, valid=True)
+                model = Deliberation.model_validate_json(raw).model_dump()
+                record.update(combine(model, text), valid=True)
             except ValidationError as e:
                 record.update(valid=False, error=str(e)[:500], raw=raw[:1000])
 
