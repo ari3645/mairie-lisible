@@ -4,15 +4,22 @@ Rules first, model second (see spike/rules.py):
   - vote type, vote numbers and the vote sentence are read by rules from the text;
   - the result (adopted / rejected / noted) is always computed in code;
   - the model writes what only a model can: the title and the plain-French
-    summary, and picks the theme when no rule applies. Its vote numbers are only
-    used as a fallback when the rules find nothing.
+    summary, and chooses the theme. A theme rule only overrides it for terms that
+    leave no doubt (see rules.py). Its vote numbers are only used as a fallback
+    when the rules find nothing.
 
 Model: Qwen3-4B-Instruct-2507, 4-bit quantized (GGUF), run on CPU with
 llama.cpp. Output is constrained by a JSON schema.
 
-Themes: one main theme plus up to two secondary themes. When the rule, the
-model and the most similar annotated examples disagree on the main theme, the
-deliberation is flagged needs_review (on the website: "to be checked").
+Themes: one main theme plus up to two secondary themes.
+
+Checks. A deliberation is flagged needs_review (on the website: "to be checked") when:
+  - a theme rule and the model disagree;
+  - the vote sentence is not found in the text;
+  - the vote total (for + against + abstentions + not voting) differs from the
+    usual total of the session (a missed number, or a member arriving late);
+  - a number of 3 digits or more in the title or summary is not in the source
+    text, or is only in one of the two versions of the text (OCR / original).
 
 By default, only the "test" deliberations of spike/annotations.csv are run
 through the model (the "dev" ones serve as examples), which keeps runs short.
@@ -30,21 +37,25 @@ import csv
 import json
 import os
 import time
+from collections import Counter
 from typing import Literal, Optional
 
 from llama_cpp import Llama
 from pydantic import BaseModel, Field, ValidationError
 from rapidfuzz import fuzz, process
 
-from common import OUT, SEG, SPIKE, THEMES
+from common import OUT, SEG, SPIKE, TEXT, THEMES
 from rules import (
     NOT_VOTING,
+    amounts,
+    appears_in,
     counts_from_rules,
     header,
     normalise,
     result_from_vote,
     theme_from_rules,
     vote_quote_from_rules,
+    vote_total,
     vote_type_from_rules,
 )
 
@@ -74,9 +85,9 @@ THEME_GUIDE = """  budget_finance: budget, budget amendments, taxes, loans, acco
   environment: energy, heating networks, green spaces, waste, climate
   culture: libraries, theatres, museums, events, heritage
   sport: sports facilities and clubs
-  social: social services (CCAS), housing aid, seniors, health, solidarity
+  social: social services (CCAS), housing aid, seniors, solidarity
   public_safety: municipal police, CCTV, crime prevention
-  staff: municipal employees, jobs, pay, working time
+  staff: municipal employees, jobs, pay, working time, the "rapport social unique" (annual HR report)
   intercommunal: reports and decisions of intercommunal bodies and syndicates
   public_procurement: generic supplies and services contracts with no specific sector
   municipal_property: buying, selling or renting municipal buildings and land
@@ -92,12 +103,18 @@ Rules:
 - Answer only from the provided text. Never invent anything.
 - The text comes from OCR and may contain errors ("Ie" for "le", "déIibéré"). Correct them mentally.
 - title and summary_fr must be written in French, in plain language a resident understands.
+- "prend acte" means the council formally takes note of a report, without voting. Write
+  "Le conseil prend acte du rapport...", never "prise de conscience".
+- Write amounts exactly as in the text, in digits ("2 033 393 €"), never in words.
+- "budget communal" is the town's own budget: never write "budget communautaire".
 - vote_type: "unanimous" if the text says "à l'unanimité"; "majority" if it gives numbers of votes
   or says "à la majorité"; "no_vote" only if the council merely "prend acte" without any vote.
 - Vote numbers: copy them only if they are written; otherwise null. Members who "ne prennent pas
   part au vote" are not_voting, never abstentions.
 - theme: the main theme. secondary_themes: up to two other themes only if the deliberation clearly
   concerns them too (e.g. a grant to a sports club: theme sport, secondary associations).
+  Leave secondary_themes empty when in doubt. Use "associations" only for a grant or an
+  agreement with a non-profit association, not because an association is mentioned.
 - Pick themes from this list. Choose the area of public life residents care about, not
   the administrative procedure. A grant is classified by who receives it, a works contract by what
   is built.
@@ -152,7 +169,7 @@ def load_targets(segments, split):
     return targets
 
 
-def combine(model, text, shots=()):
+def combine(model, text, session_total=None, original_text=""):
     """Merge rule results and model output; record where each field came from."""
     rule_vote = vote_type_from_rules(text)
     rule_counts = counts_from_rules(text)
@@ -173,15 +190,9 @@ def combine(model, text, shots=()):
     secondary = [t for t in [model["theme"], *model["secondary_themes"]] if t != main]
     out["secondary_themes"] = list(dict.fromkeys(secondary))[:2]
 
-    # Flag for review when the available opinions disagree on the main theme.
     reasons = []
     if rule_theme and rule_theme != model["theme"]:
-        reasons.append("rule and model disagree")
-    neighbour_themes = [e["theme"] for e in shots[:3]]
-    if not rule_theme and neighbour_themes and main not in neighbour_themes:
-        reasons.append("model differs from the most similar examples")
-    out["needs_review"] = bool(reasons)
-    out["review_reasons"] = reasons
+        reasons.append("theme: rule and model disagree")
 
     keys = ("votes_for", "votes_against", "abstentions")
     if vote_type == "majority":
@@ -209,7 +220,42 @@ def combine(model, text, shots=()):
     # Guard against made-up content: the vote sentence must exist in the text.
     out["vote_quote"] = quote
     out["quote_found"] = quote is not None and fuzz.partial_ratio(quote, normalise(text)) >= 90
+    if not out["quote_found"]:
+        reasons.append("vote sentence not found")
+
+    # The vote total should match the other votes of the same session.
+    if vote_type == "majority" and session_total:
+        total = vote_total(out)
+        if total != session_total:
+            reasons.append(f"vote total {total} differs from the session's usual {session_total}")
+
+    # Numbers written by the model must come from the source, in both versions.
+    for n in amounts(out["title"] + " " + out["summary_fr"]):
+        if not appears_in(n, text):
+            reasons.append(f"number {n} not in the source text")
+        elif original_text and not appears_in(n, original_text):
+            reasons.append(f"number {n} differs between the OCR and the original text")
+
+    out["needs_review"] = bool(reasons)
+    out["review_reasons"] = reasons
     return out
+
+
+def session_totals(segments):
+    """Usual vote total of each session: the most frequent for + against + abstentions + not voting."""
+    totals = {}
+    for seg in segments:
+        if vote_type_from_rules(seg["text"]) == "majority":
+            totals.setdefault(seg["document"], []).append(vote_total(counts_from_rules(seg["text"])))
+    return {doc: Counter(values).most_common(1)[0][0] for doc, values in totals.items()}
+
+
+def original_texts(documents):
+    texts = {}
+    for doc in documents:
+        path = TEXT / f"{doc}.original.txt"
+        texts[doc] = path.read_text(encoding="utf-8") if path.exists() else ""
+    return texts
 
 
 def main():
@@ -222,6 +268,8 @@ def main():
     segments = load_segments()
     targets = load_targets(segments, args.split)
     examples = load_examples(segments)
+    totals = session_totals(segments)
+    originals = original_texts({s["document"] for s in targets})
     if args.limit:
         targets = targets[: args.limit]
     print(f"{len(targets)} deliberation(s) to process")
@@ -262,7 +310,7 @@ def main():
             record = {"document": seg["document"], "ref": seg["ref"], "seconds": seconds}
             try:
                 model = Deliberation.model_validate_json(raw).model_dump()
-                record.update(combine(model, text, shots), valid=True)
+                record.update(combine(model, text, totals.get(seg["document"]), originals[seg["document"]]), valid=True)
             except ValidationError as e:
                 record.update(valid=False, error=str(e)[:500], raw=raw[:1000])
 

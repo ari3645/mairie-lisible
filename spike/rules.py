@@ -23,7 +23,8 @@ def normalise(text):
 
 # --- Header (title area) --------------------------------------------------
 
-HEADER_END = re.compile(r"\b(?:vu|considerant|le conseil|rapporteur|apres en avoir)\b")
+# "Après avoir délibéré" (without "en") and "Après avoir débattu" also occur.
+HEADER_END = re.compile(r"\b(?:vu|considerant|le conseil|rapporteur|apres (?:en )?avoir)\b")
 
 
 def header(text, max_chars=400):
@@ -36,15 +37,19 @@ def header(text, max_chars=400):
 # --- Vote -----------------------------------------------------------------
 
 UNANIMOUS = re.compile(r"unanimit")
-MAJORITY = re.compile(r"majorit|voix pour|\bpour ?: ?\d")
+MAJORITY = re.compile(r"majorit|voix (?:pour|contre)|\bpour ?: ?\d|\d ?abs(?:t)?entions?")
 NOTED = re.compile(r"prend acte|donne acte|prend connaissance")
-VOTE_SENTENCE = re.compile(r"apres en avoir delibere[^.;]{0,300}|prend acte[^.;]{0,200}")
+VOTE_SENTENCE = re.compile(r"apres (?:en )?avoir (?:delibere|debattu)[^.;]{0,300}|prend acte[^.;]{0,200}")
+# Short reports have no "Après en avoir délibéré": the vote line stands alone.
+VOTE_LINE = re.compile(r"(?:a la majorite|unanimite|\d{1,2} ?voix)[^.;]{0,300}")
 
 N = r"(\d{1,2})"
-# "33 voix pour", "pour : 33", or plain "33 voix" (as long as it is not "voix contre")
-FOR = re.compile(N + r" ?voix(?! ?contre)(?: pour)?|\bpour ?: ?" + N)
+# "33 voix pour", "pour : 33", plain "33 voix" (as long as it is not "voix contre"),
+# or "2 pour" at the end of a line that starts with the votes against.
+FOR = re.compile(N + r" ?voix(?! ?contre)(?: pour)?|\bpour ?: ?" + N + r"|(?<![\d,.])" + N + r" pour\b(?! ?cent)")
 AGAINST = re.compile(N + r" ?(?:voix )?contre\b|\bcontre ?: ?" + N)
-ABSTAIN = re.compile(N + r" ?abstentions?\b|\babstentions? ?: ?" + N)
+# "absention(s)" is a typo found in real reports.
+ABSTAIN = re.compile(N + r" ?abs(?:t)?entions?\b|\babs(?:t)?entions? ?: ?" + N)
 NOT_VOTING = re.compile(r"ne (?:prend|prennent) pas part")
 CIVILITY = re.compile(r"\b(?:m\.|mme|mmes|monsieur|madame|messieurs)\s")
 
@@ -94,6 +99,11 @@ def count_not_voting(t):
         gap = before[c.end(): next_start]
         if len(gap.split()) > 6:
             break
+        # Inside a list, each name is followed by a comma or "et", except the
+        # last one, which is followed by the phrase itself. "Trouillas M. David"
+        # or "Eskinazi. Madame" means the earlier name belongs to another sentence.
+        if count and not re.search(r"(?:,|\bet)\s*$", gap):
+            break
         count += 1
         next_start = c.start()
     if count:
@@ -113,7 +123,8 @@ def counts_from_rules(text):
 
 
 def vote_quote_from_rules(text):
-    m = VOTE_SENTENCE.search(normalise(text))
+    t = normalise(text)
+    m = VOTE_SENTENCE.search(t) or VOTE_LINE.search(t)
     return m.group(0).strip() if m else None
 
 
@@ -131,31 +142,26 @@ def result_from_vote(vote_type, votes_for, votes_against):
 
 
 # --- Theme ----------------------------------------------------------------
-# Applied to the header only (the full text cites unrelated bodies and earlier
-# decisions). Checked in order; the first match wins. Sector rules come before
-# procedure rules: a works contract for a stadium is "sport", not procurement.
+# The model chooses the theme. A rule only overrides it for terms that leave no
+# doubt: legal or technical names that always mean the same thing ("décision
+# modificative", "repos dominical", "rapport social unique"...). Broad words
+# such as "subvention" or "budget" are left to the model: a grant can be
+# received or given, and "budget communal" appears in almost every text.
+# Applied to the header only, checked in order, the first match wins.
 
 THEME_RULES = [
     ("intercommunal", r"sipperec|sigeif|sifurep|sedif|siaap|syndicat (?:intercommunal|mixte)"),
-    ("staff", r"effectifs|recrutement|personnel|agents?\b|emplois?\b|heures? supplementaires|"
-              r"regime indemnitaire|temps de travail|remuneration|comite social|centre de gestion|\bcig\b"),
-    ("health", r"vaccination|\bsante\b|\bars\b|centre de sante|prevention sanitaire"),
-    ("environment", r"geothermi|chaleur|photovoltai|energie|eclairage public|dechets|"
-                    r"vegetalisation|biodiversite|climat"),
-    ("sport", r"\bstade|gymnase|piscine|sporti"),
-    ("schools_youth", r"\becoles?\b|scolai|periscolaire|creches?|petite enfance|jeunesse|college"),
-    ("budget_finance", r"budget|decision modificative|non-valeur|amortissement|emprunt|\btaxe|"
-                       r"fonds de solidarite|garantie d.emprunt"),
-    ("social", r"\bccas\b|centre communal d.action sociale|action sociale"),
-    ("international", r"cooperation decentralisee|jumelage|international"),
-    ("economy_commerce", r"repos dominical|commercants?|commerces?\b|marche forain|artisan"),
-    ("associations", r"subvention|\bassociations?\b(?! des maires)|vie associative"),
-    ("culture", r"mediatheque|conservatoire|theatre|cinema|musee|bibliotheque"),
-    ("public_procurement", r"marches? a procedure|accords?-cadres?|appel d.offres|fournitures?"),
-    ("municipal_property", r"cession|acquisition|retrocession|\bbail\b"),
-    ("urban_planning", r"amenagement|urbanisme|\bplu\b|\bzac\b|perimetre d.etudes|expropriation|"
-                       r"\bdup\b|permis de construire"),
-    ("governance", r"conseil municipal|convocation|reglement interieur|\bvoeu|\bmotion|indemnites? des elus"),
+    ("staff", r"(?:mise a jour|renfort) des effectifs|recrutement|regime indemnitaire|rapport social unique|"
+              r"comite social territorial|heures supplementaires|indemnites horaires|temps de travail|"
+              r"collaborateurs? de cabinet|\bcig\b|centre interdepartemental de gestion|sante au travail"),
+    ("budget_finance", r"decision modificative|compte administratif|compte de gestion|budget primitif|"
+                       r"affectation (?:definitive )?du resultat|non-valeur|garantie d.emprunt|amortissement"),
+    ("social", r"\bccas\b|c\.c\.a\.s|centre communal d.action sociale"),
+    ("health", r"vaccination|centres? (?:municipal )?de sante"),
+    ("environment", r"geothermi|chaleur|photovoltai"),
+    ("public_safety", r"video ?protection|videosurveillance"),
+    ("economy_commerce", r"repos dominical"),
+    ("international", r"cooperation decentralisee|jumelage"),
 ]
 THEME_PATTERNS = [(theme, re.compile(p)) for theme, p in THEME_RULES]
 
@@ -166,3 +172,39 @@ def theme_from_rules(text):
         if pattern.search(head):
             return theme
     return None
+
+
+# --- Checks ---------------------------------------------------------------
+
+def vote_total(counts):
+    """Members counted in a majority vote: for + against + abstentions + not voting."""
+    return sum(counts.get(k) or 0 for k in ("votes_for", "votes_against", "abstentions", "not_voting"))
+
+
+def _digits_key(text):
+    """Join digit groups ("2 033 393" -> "2033393") and use a comma as decimal mark.
+
+    In the original text layer the letter O is sometimes read instead of a zero ("1O 000").
+    """
+    t = re.sub(r"(?<=\d)O|O(?=\d)", "0", text)
+    # A thousands separator is followed by exactly 3 digits: "2 033 393", "24.000",
+    # or a group pushed to the next line ("30\n000,00").
+    t = re.sub(r"(?<![\d.,])(\d{1,3})[^\S\n]*\n\s*(?=\d{3}(?!\d))", r"\1", t)  # not "2026\n168 180"
+    t = re.sub(r"(?<=\d)[   .](?=\d{3}(?!\d))", "", t)
+    return re.sub(r"(?<=\d)\.(?=\d)", ",", t)  # any other dot is a decimal mark
+
+
+def amounts(text):
+    """Numbers of 3 digits or more in a text, as normalised strings ("40000", "34,7")."""
+    found = []
+    for n in re.findall(r"\d+(?:,\d+)?", _digits_key(text)):
+        n = re.sub(r",?0+$", "", n) if "," in n else n  # "40000,00" -> "40000", "622,60" -> "622,6"
+        if len(n.split(",")[0]) >= 3:
+            found.append(n)
+    return list(dict.fromkeys(found))
+
+
+def appears_in(number, text):
+    # Trailing decimal zeros in the source are ignored ("622,6" matches "622,60").
+    tail = r"0*(?!\d)" if "," in number else r"(?:,0+)?(?!\d|,\d)"
+    return re.search(rf"(?<![\d,]){re.escape(number)}{tail}", _digits_key(text)) is not None
