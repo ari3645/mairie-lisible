@@ -82,7 +82,7 @@ def main():
         n_quote += q
         detail = f"{p['result']}, unanimous={p['unanimous']}, {p.get('votes_for')}/{p.get('votes_against')}/{p.get('abstentions')}"
         lines.append(
-            f"| {ref} | {'✅' if v else '❌'} {detail} | {'✅' if t else '❌'} {p['theme']} (expected: {g['theme']}) "
+            f"| {ref} | {'✅' if v else '❌'} {detail} | {'✅' if t else '❌'} {p['theme']} [{p.get('theme_source', '?')}] (expected: {g['theme']}) "
             f"| {'✅' if q else '❌'} | {p['seconds']} |"
         )
 
