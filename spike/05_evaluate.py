@@ -11,7 +11,9 @@ Metrics:
     annotated main theme or one of its annotated secondary themes);
   - main theme chosen by the model alone, before any rule (accepted), to see
     whether the rules still help;
-  - secondary themes: share of predicted secondary themes that are right;
+  - secondary themes: precision (share of predicted secondary themes that are right:
+    the annotated main or secondary themes) and recall (share of annotated secondary
+    themes that were found, as main or secondary);
   - review flag: how many deliberations are flagged, and how many of the
     wrong main themes the flag catches;
   - vote sentence found in the source text;
@@ -102,6 +104,7 @@ def evaluate(split, gold, preds):
     rows = {ref: g for ref, g in gold.items() if g["split"] == split}
     lines, n_vote, n_theme, n_strict, n_quote, missing, secs = [], 0, 0, 0, 0, 0, []
     n_pred, n_sec, n_sec_ok, n_flag, n_wrong, n_caught, n_model = 0, 0, 0, 0, 0, 0, 0
+    n_gold_sec, n_gold_sec_found = 0, 0
     for ref, g in rows.items():
         p = preds.get(ref)
         if p is None and preds and not any(r in preds for r in rows):
@@ -125,6 +128,9 @@ def evaluate(split, gold, preds):
         secs_pred = p.get("secondary_themes", [])
         n_sec += len(secs_pred)
         n_sec_ok += sum(x in g["accepted"] for x in secs_pred)
+        gold_sec = g["accepted"] - {g["theme"]}
+        n_gold_sec += len(gold_sec)
+        n_gold_sec_found += len(gold_sec & ({p["theme"]} | set(secs_pred)))
         flagged = bool(p.get("needs_review"))
         n_flag += flagged
         if not t:
@@ -147,6 +153,7 @@ def evaluate(split, gold, preds):
     return {
         "run": n_pred + missing > 0,
         "secondary": (n_sec_ok / n_sec) if n_sec else None,
+        "secondary_recall": (n_gold_sec_found / n_gold_sec) if n_gold_sec else None,
         "flagged": n_flag, "wrong": n_wrong, "caught": n_caught,
         "total": n_pred + missing, "votes": n_vote / total, "themes": n_theme / total, "strict": n_strict / total,
         "model": n_model / total,
@@ -160,16 +167,17 @@ def main():
 
     report = ["# Feasibility test: results", ""]
     report += [
-        "| Split | Deliberations | Correct votes | Main theme (accepted) | Main theme (strict) | Model alone (accepted) | Secondary themes right | Flagged for review | Wrong themes caught by the flag | Vote sentence found | Not found after segmentation |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Split | Deliberations | Correct votes | Main theme (accepted) | Main theme (strict) | Model alone (accepted) | Secondary themes right | Annotated secondary themes found | Flagged for review | Wrong themes caught by the flag | Vote sentence found | Not found after segmentation |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for split, r in results.items():
         if not r["run"]:
-            report.append(f"| {split} | not run through the model this time | | | | | | | | | |")
+            report.append(f"| {split} | not run through the model this time | | | | | | | | | | |")
             continue
         sec = f"{r['secondary']:.0%}" if r["secondary"] is not None else "-"
+        rec = f"{r['secondary_recall']:.0%}" if r["secondary_recall"] is not None else "-"
         report.append(
-            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} | {r['strict']:.0%} | {r['model']:.0%} | {sec} "
+            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} | {r['strict']:.0%} | {r['model']:.0%} | {sec} | {rec} "
             f"| {r['flagged']} | {r['caught']}/{r['wrong']} | {r['quotes']}/{r['total']} | {r['missing']} |"
         )
     test = results["test"]

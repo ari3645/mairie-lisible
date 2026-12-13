@@ -31,3 +31,19 @@ documents:
     date: "2025-09-25"
     type: council_report
     url: https://ville-cachan.fr/app/uploads/2025/10/CR_CM_25_09_25_v2.pdf
+  # New test set (never used to write rules or prompts)
+  - id: cachan-2026-03-31
+    town: Cachan
+    date: "2026-03-31"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2026/04/CR_CM_31_03_2026.pdf
+  - id: cachan-2025-06-26
+    town: Cachan
+    date: "2025-06-26"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2025/07/CR_CM-26_06_25.pdf
+  - id: cachan-2024-12-12
+    town: Cachan
+    date: "2024-12-12"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2025/02/CR_CM_12_12_24.pdf

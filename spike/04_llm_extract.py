@@ -111,10 +111,16 @@ Rules:
   or says "à la majorité"; "no_vote" only if the council merely "prend acte" without any vote.
 - Vote numbers: copy them only if they are written; otherwise null. Members who "ne prennent pas
   part au vote" are not_voting, never abstentions.
-- theme: the main theme. secondary_themes: up to two other themes only if the deliberation clearly
-  concerns them too (e.g. a grant to a sports club: theme sport, secondary associations).
-  Leave secondary_themes empty when in doubt. Use "associations" only for a grant or an
-  agreement with a non-profit association, not because an association is mentioned.
+- theme: the main theme. secondary_themes: up to two other themes that the decision itself also
+  concerns. Usual pairs:
+    a grant or agreement with a club or association -> the field it works in + associations;
+    a request for funding from the State, the Region or another body -> what is funded + budget_finance;
+    a supplies, services or works contract -> what it is for + public_procurement (or the reverse);
+    a loan guarantee for a building project -> budget_finance + urban_planning;
+    buying, selling or reclassifying land within a development project -> municipal_property + urban_planning.
+  Leave secondary_themes empty when nothing else is clearly concerned. Use "associations" only for a
+  grant or an agreement with a non-profit association, not because an association is mentioned.
+  Follow the similar examples given below when they apply.
 - Pick themes from this list. Choose the area of public life residents care about, not
   the administrative procedure. A grant is classified by who receives it, a works contract by what
   is built.
@@ -131,12 +137,15 @@ def load_examples(segments):
     test score meaningless.
     """
     with open(SPIKE / "annotations.csv", encoding="utf-8") as fh:
-        dev = {row["ref"]: row["theme"] for row in csv.DictReader(fh) if row["split"] == "dev"}
+        dev = {row["ref"]: row for row in csv.DictReader(fh) if row["split"] == "dev"}
     examples = []
     for seg in segments:
         if seg["ref"] in dev:
             first_line = seg["text"][:300].split("\n\n")[0].replace("\n", " ").strip()
-            examples.append({"ref": seg["ref"], "key": header(seg["text"]), "line": first_line, "theme": dev[seg["ref"]]})
+            row = dev[seg["ref"]]
+            secondary = [t for t in row.get("secondary_themes", "").split("|") if t]
+            examples.append({"ref": seg["ref"], "key": header(seg["text"]), "line": first_line,
+                             "theme": row["theme"], "secondary": secondary})
     return examples
 
 
@@ -292,8 +301,12 @@ def main():
             shots = similar_examples(seg, examples)
             hint = ""
             if shots:
-                hint = "Similar deliberations already classified by a human (theme only, as a guide):\n"
-                hint += "\n".join(f'- "{e["line"][:160]}" -> {e["theme"]}' for e in shots) + "\n\n"
+                hint = "Similar deliberations already classified by a human (main theme, then secondary themes):\n"
+                hint += "\n".join(
+                    f'- "{e["line"][:160]}" -> {e["theme"]}'
+                    + (f' + {", ".join(e["secondary"])}' if e["secondary"] else " (no secondary theme)")
+                    for e in shots
+                ) + "\n\n"
             start = time.time()
             response = llm.create_chat_completion(
                 messages=[

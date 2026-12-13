@@ -145,29 +145,144 @@ ref,split,title,theme,secondary_themes,result,unanimous,votes_for,votes_against,
 25.5.58,dev,ARS agreement on free vaccinations,health,,adopted,yes,,,,,yes
 25.5.59,dev,Amendment to the 2025 vaccination agreement with the CPAM,health,,adopted,yes,,,,,yes
 25.5.60,dev,Naming of streets and alleys on the Cachan campus,roads_mobility,urban_planning|governance,adopted,yes,,,,,yes
-26.4.16,test,Approval of the 2025 management account,budget_finance,,adopted,no,33,,6,,yes
-26.4.17,test,2025 administrative account,budget_finance,,adopted,no,32,4,2,1,yes
-26.4.18,test,Final allocation of the 2025 result,budget_finance,,adopted,no,33,,6,,yes
-26.4.19,test,Loan guarantee to VALDEVY for gendarmerie premises,budget_finance,public_safety,adopted,no,35,,4,,yes
-26.4.20,test,"Decommissioning, declassification and sale of part of plot lot A",municipal_property,,adopted,yes,,,,,yes
-26.4.21,test,Sale of land at 28 bis rue des Vignes,municipal_property,,adopted,no,35,,4,,yes
-26.4.22,test,Cancellation of a shared courtyard agreement with SCI KARELISE before a sale,municipal_property,urban_planning,adopted,no,35,,4,,yes
-26.4.23,test,Contract for the maintenance of green spaces,environment,public_procurement,adopted,yes,,,,,yes
-26.4.24,test,DSIL state grant application for the Dumotel changing rooms,sport,budget_finance,adopted,yes,,,,,yes
-26.4.25,test,Green fund 2026 and Metropole grant applications,environment,budget_finance,adopted,yes,,,,,yes
-26.4.26,test,Membership of France Villes Durables,environment,governance,adopted,yes,,,,,yes
-26.4.27,test,Appointment of the ethics adviser for local councillors,governance,,adopted,yes,,,,,yes
-26.4.28,test,Members and charter of the Remembrance committee,governance,culture,adopted,yes,,,,,yes
-26.4.29,test,"Joining a purchasing group for supply, delivery and maintenance",public_procurement,,adopted,yes,,,,,yes
-26.4.30,test,Reform of the staff allowance scheme (RIFSEEP),staff,,adopted,yes,,,,,yes
-26.4.31,test,Update of the staff establishment table,staff,,adopted,no,33,,6,,yes
-26.4.32,test,Recruitment on contracts for existing posts,staff,,adopted,yes,,,,,yes
-26.4.33,test,Composition and functioning of the staff committee (CST),staff,,adopted,yes,,,,,yes
-26.4.34,test,Opinion on the 2024 single social report,staff,,noted,no,,,,,yes
-26.4.35,test,2026 grants to local associations,associations,,adopted,yes,,,,1,yes
-26.4.36,test,2026 grant to AGAESCC,associations,,adopted,yes,,,,5,yes
-26.4.37,test,2026 grant to the Club Olympique de Cachan,sport,associations,adopted,yes,,,,1,yes
-26.4.38,test,2026 grant to the international relations and twinning committee (CRIJ),international,associations,adopted,yes,,,,,yes
-26.4.39,test,2026 grant to the Centre Culturel de Cachan,culture,associations,adopted,no,35,,4,,yes
-26.4.40,test,2026 grant to the JMMV association,associations,schools_youth,adopted,yes,,,,1,yes
-26.4.41,test,Delegation of the CNC cinema support account to the operator,culture,,adopted,yes,,,,,yes
+26.4.16,dev,Approval of the 2025 management account,budget_finance,,adopted,no,33,,6,,yes
+26.4.17,dev,2025 administrative account,budget_finance,,adopted,no,32,4,2,1,yes
+26.4.18,dev,Final allocation of the 2025 result,budget_finance,,adopted,no,33,,6,,yes
+26.4.19,dev,Loan guarantee to VALDEVY for gendarmerie premises,budget_finance,public_safety,adopted,no,35,,4,,yes
+26.4.20,dev,"Decommissioning, declassification and sale of part of plot lot A",municipal_property,,adopted,yes,,,,,yes
+26.4.21,dev,Sale of land at 28 bis rue des Vignes,municipal_property,,adopted,no,35,,4,,yes
+26.4.22,dev,Cancellation of a shared courtyard agreement with SCI KARELISE before a sale,municipal_property,urban_planning,adopted,no,35,,4,,yes
+26.4.23,dev,Contract for the maintenance of green spaces,environment,public_procurement,adopted,yes,,,,,yes
+26.4.24,dev,DSIL state grant application for the Dumotel changing rooms,sport,budget_finance,adopted,yes,,,,,yes
+26.4.25,dev,Green fund 2026 and Metropole grant applications,environment,budget_finance,adopted,yes,,,,,yes
+26.4.26,dev,Membership of France Villes Durables,environment,governance,adopted,yes,,,,,yes
+26.4.27,dev,Appointment of the ethics adviser for local councillors,governance,,adopted,yes,,,,,yes
+26.4.28,dev,Members and charter of the Remembrance committee,governance,culture,adopted,yes,,,,,yes
+26.4.29,dev,"Joining a purchasing group for supply, delivery and maintenance",public_procurement,,adopted,yes,,,,,yes
+26.4.30,dev,Reform of the staff allowance scheme (RIFSEEP),staff,,adopted,yes,,,,,yes
+26.4.31,dev,Update of the staff establishment table,staff,,adopted,no,33,,6,,yes
+26.4.32,dev,Recruitment on contracts for existing posts,staff,,adopted,yes,,,,,yes
+26.4.33,dev,Composition and functioning of the staff committee (CST),staff,,adopted,yes,,,,,yes
+26.4.34,dev,Opinion on the 2024 single social report,staff,,noted,no,,,,,yes
+26.4.35,dev,2026 grants to local associations,associations,,adopted,yes,,,,1,yes
+26.4.36,dev,2026 grant to AGAESCC,associations,,adopted,yes,,,,5,yes
+26.4.37,dev,2026 grant to the Club Olympique de Cachan,sport,associations,adopted,yes,,,,1,yes
+26.4.38,dev,2026 grant to the international relations and twinning committee (CRIJ),international,associations,adopted,yes,,,,,yes
+26.4.39,dev,2026 grant to the Centre Culturel de Cachan,culture,associations,adopted,no,35,,4,,yes
+26.4.40,dev,2026 grant to the JMMV association,associations,schools_youth,adopted,yes,,,,1,yes
+26.4.41,dev,Delegation of the CNC cinema support account to the operator,culture,,adopted,yes,,,,,yes
+26.2.31,test,Budget policy debate 2026,budget_finance,,noted,no,,,,,no
+26.2.33,test,Creation of three municipal commissions,governance,,adopted,yes,,,,,no
+26.2.34,test,Members of the public service delegation commission,governance,public_procurement,adopted,yes,,,,,no
+26.2.35,test,Members of the tender commission,governance,public_procurement,adopted,yes,,,,,no
+26.2.36,test,Members of the local public services consultative commission,governance,,adopted,yes,,,,,no
+26.2.37,test,Taxpayers proposed for the local direct taxes commission,governance,budget_finance,adopted,no,33,,6,,no
+26.2.39,test,Representative on the SGP strategic committee,governance,roads_mobility|urban_planning,adopted,no,37,,2,,no
+26.2.40,test,Representatives on the SOCACHAL board,governance,environment,adopted,no,37,,2,,no
+26.2.41,test,Representative at SADEV general meeting and board,governance,urban_planning,adopted,no,37,,2,,no
+26.2.42,test,Representatives on school councils,governance,schools_youth,adopted,no,33,,6,,no
+26.2.43,test,Representative on the Paul Bert college board,governance,schools_youth,adopted,no,33,,6,,no
+26.2.44,test,Representative on the Victor Hugo college board,governance,schools_youth,adopted,no,33,,6,,no
+26.2.45,test,Representatives on the Cachan high school board,governance,schools_youth,adopted,no,33,,6,,no
+26.2.46,test,Representatives on the IUT board,governance,schools_youth,adopted,no,33,,6,,no
+26.2.47,test,Representatives on the SIESCSD syndicate committee,governance,intercommunal,adopted,no,33,,6,,no
+26.2.48,test,Representatives on the AGEMOB syndicate committee,governance,intercommunal,adopted,no,33,,6,,no
+26.2.49,test,Representatives on the SAF 94 syndicate committee,governance,intercommunal|urban_planning,adopted,no,33,,6,,no
+26.2.50,test,Representatives on the Chevilly-Larue cemetery committee,governance,intercommunal,adopted,no,33,,6,,no
+26.2.51,test,Representatives on the SIFUREP committee,governance,intercommunal,adopted,no,33,,6,,no
+26.2.52,test,Representatives on the SIPPEREC committee,governance,intercommunal,adopted,no,33,,6,,no
+26.2.53,test,Representatives in the Ville et Banlieue association,governance,associations,adopted,no,33,,6,,no
+26.2.54,test,Representatives on the INNOVAM local mission board,governance,schools_youth|social,adopted,no,33,,6,,no
+26.2.55,test,Representatives on the ACSMD board,governance,social|health,adopted,no,37,,2,,no
+26.2.56,test,Representative on the Vie au Grand Air social council,governance,social,adopted,no,33,,6,,no
+26.2.57,test,Representative on the CLLAJ committee,governance,social|schools_youth,adopted,no,33,,6,,no
+26.2.58,test,Representatives on the AGAESCC board,governance,associations|culture,adopted,no,37,,2,,no
+26.2.59,test,Representative at the CDT 94 general meeting,governance,economy_commerce|culture,adopted,no,33,,6,,no
+26.2.60,test,Representative at the APSI general meeting,governance,social,adopted,no,33,,6,,no
+26.2.61,test,Representative at the Sud Paris Soleil general meeting,governance,environment,adopted,no,33,,6,,no
+26.2.62,test,Representative on the Robotics Festival board,governance,culture|schools_youth,adopted,no,33,,6,,no
+26.2.63,test,Representative on the Saint Joseph retirement home board,governance,social|health,adopted,no,33,,6,,no
+26.2.64,test,Representative on the Cousin de Mericourt care home board,governance,social|health,adopted,no,33,,6,,no
+26.2.65,test,Representative on the Maison de la Bievre care home council,governance,social|health,adopted,no,33,,6,,no
+26.2.66,test,Representatives on the MAPAD association,governance,social|health,adopted,yes,,,,,no
+26.2.67,test,Representative at the CPTS general meeting,governance,health,adopted,no,33,,6,,no
+26.2.68,test,Request for legal protection of a councillor (request refused),governance,,adopted,no,32,3,2,2,no
+26.2.69,test,Sale of 20 rue des Deux Freres,municipal_property,,adopted,no,33,6,,,no
+26.2.70,test,Councillors allowances,governance,budget_finance,adopted,no,33,6,,,no
+26.2.71,test,Mayor representation expenses,governance,budget_finance,adopted,no,33,6,,,no
+26.2.72,test,Councillors training entitlement,governance,,adopted,yes,,,,,no
+26.2.73,test,Reimbursement of childcare costs for councillors,governance,,adopted,yes,,,,,no
+26.2.74,test,Staff headcount update,staff,,adopted,no,33,4,2,,no
+26.2.75,test,Contract recruitment on existing posts,staff,,adopted,no,33,4,2,,no
+26.2.76,test,2026 staff training plan,staff,,adopted,no,35,,4,,no
+25.4.26,test,Management account 2024,budget_finance,,adopted,no,36,,2,,no
+25.4.27,test,Administrative account 2024,budget_finance,,adopted,no,31,2,4,1,no
+25.4.28,test,Final allocation of the 2024 result,budget_finance,,adopted,no,36,2,,,no
+25.4.29,test,Delegation of powers to the Mayor,governance,,adopted,no,36,,2,,no
+25.4.30,test,Report on the use of urban solidarity funds 2024,budget_finance,social,adopted,no,36,,2,,no
+25.4.31,test,Update of the tourist tax,budget_finance,economy_commerce,adopted,yes,,,,,no
+25.4.32,test,Contract for small catering equipment,public_procurement,schools_youth,adopted,yes,,,,,no
+25.4.33,test,Internal rules of the Arobase car park,roads_mobility,,adopted,yes,,,,,no
+25.4.34,test,Tender: rental of two street sweepers,public_procurement,environment|roads_mobility,adopted,yes,,,,,no
+25.4.35,test,Tender: long-term rental of refrigerated vehicles,public_procurement,schools_youth,adopted,yes,,,,,no
+25.4.36,test,Joining a purchasing group for a digital workspace (ENT),schools_youth,public_procurement,adopted,yes,,,,,no
+25.4.37,test,Review of property acquisitions and sales in 2024,municipal_property,,adopted,no,36,,2,,no
+25.4.38,test,Increased development tax near the station,urban_planning,budget_finance,adopted,no,36,,2,,no
+25.4.39,test,Lease to the Espace culturel de Cachan association,municipal_property,associations|culture,adopted,yes,,,,,no
+25.4.40,test,Amendment to the lease to the Espace culturel de Cachan,municipal_property,associations|culture,adopted,yes,,,,,no
+25.4.41,test,Amendment to the lease to the Centre cultuel musulman de Cachan,municipal_property,associations,adopted,yes,,,,,no
+25.4.42,test,Territorial climate air energy plan (PCAET),environment,,adopted,no,36,,2,,no
+25.4.43,test,Applying for the builder mayors aid 2025,urban_planning,budget_finance,adopted,no,36,,2,,no
+25.4.44,test,Agreement with the Creteil public prosecutor,public_safety,,adopted,yes,,,,,no
+25.4.45,test,Partnership with the Keller high school for security careers,public_safety,schools_youth,adopted,yes,,,,,no
+25.4.46,test,Lost property agreement,public_safety,other,adopted,yes,,,,,no
+25.4.47,test,Approval of settlement agreements,governance,other|budget_finance,adopted,yes,,,,,no
+25.4.48,test,Special mandate for a trip to Madagascar,international,governance,adopted,no,36,2,,,no
+25.4.49,test,Staff headcount update,staff,,adopted,no,32,2,4,,no
+25.4.50,test,Contract recruitment on existing posts,staff,,adopted,no,36,2,,,no
+25.4.51,test,Hourly rates for temporary staff,staff,,adopted,no,36,2,,,no
+25.4.52,test,Keeping the bonus scheme of staff on long sick leave,staff,,adopted,yes,,,,,no
+25.4.53,test,Combining RIFSEEP with the cash-handling allowance,staff,,adopted,yes,,,,,no
+25.4.54,test,Agreement with the SESSAD,schools_youth,health|social,adopted,yes,,,,,no
+25.4.55,test,Exceptional grant to Medecins du monde and UNICEF,international,associations,adopted,no,37,1,,,no
+25.4.56,test,Grant requests to the national sports agency and the Region,sport,budget_finance,adopted,yes,,,,,no
+25.4.57,test,Project grants,associations,,adopted,yes,,,,,no
+25.4.58,test,Agreement and 2025 grant to the NICKAEL association,associations,,adopted,yes,,,,,no
+25.4.59,test,Update of prices at the Bussy holiday centre,schools_youth,budget_finance,adopted,yes,,,,,no
+25.4.60,test,Rules of the leisure centres and sports school,schools_youth,sport,adopted,yes,,,,,no
+25.4.61,test,Setting up a municipal health insurance,health,social,adopted,yes,,,,,no
+25.4.62,test,Youth pass 2025,schools_youth,sport|culture,adopted,yes,,,,,no
+25.4.63,test,Waii-Waii residency agreement,culture,,adopted,yes,,,,,no
+25.4.64,test,Land surcharge for Habitat et Humanisme,urban_planning,social,adopted,yes,,,,,no
+25.4.65,test,Motion against closing departmental nurseries,governance,schools_youth,adopted,yes,,,,,no
+24.6.34,test,Actions taken after the regional audit court recommendations,governance,budget_finance,adopted,no,35,,3,,no
+24.6.35,test,Investment spending before the 2025 budget vote,budget_finance,,adopted,no,35,,3,,no
+24.6.36,test,Advance on the 2025 grant to the CCAS,social,,adopted,yes,,,,,no
+24.6.37,test,Advance on the 2025 grant to the AGAESCC,associations,,adopted,yes,,,,5,no
+24.6.38,test,Loan guarantee VALDEVY,budget_finance,urban_planning|public_safety,adopted,no,35,,3,1,no
+24.6.39,test,Loan guarantee 1001 vies Habitat,budget_finance,social|urban_planning,adopted,yes,,,,,no
+24.6.40,test,Opinion on the 2023 report of the Campus development,urban_planning,,adopted,no,35,,3,,no
+24.6.41,test,SIGEIF 2023 report,intercommunal,,noted,no,,,,,no
+24.6.42,test,SIPPEREC 2023 report,intercommunal,,noted,no,,,,,no
+24.6.43,test,SIFUREP 2023 report,intercommunal,,noted,no,,,,,no
+24.6.44,test,Opinion on Carrieres-sur-Seine leaving the SIFUREP,intercommunal,,adopted,yes,,,,,no
+24.6.45,test,2024 report on prior administrative appeals (parking fines),roads_mobility,,noted,no,,,,,no
+24.6.47,test,Sale of a flat and a cellar at 28 rue Ampere,municipal_property,,adopted,yes,,,,,no
+24.6.48,test,Land holding agreement with SAF 94 for Cousin de Mericourt,urban_planning,municipal_property|intercommunal,adopted,yes,,,,2,no
+24.6.49,test,Declassification of plots on avenue Leon Eyrolles for sale,municipal_property,urban_planning,adopted,yes,,,,,no
+24.6.50,test,SAF 94 authorised to sign a plot regularisation,municipal_property,urban_planning,adopted,yes,,,,2,no
+24.6.51,test,Declassification and sale of plots on rue Guichard,municipal_property,urban_planning,adopted,no,35,,3,,no
+24.6.52,test,CDC Habitat authorised to apply for planning permits,urban_planning,municipal_property,adopted,no,35,,3,,no
+24.6.53,test,Sunday opening days for 2025,economy_commerce,,adopted,yes,,,,,no
+24.6.54,test,Design contract for the Dumotel stadium changing rooms,sport,public_procurement,adopted,yes,,,,1,no
+24.6.55,test,Population census 2025: pay of census staff,staff,other,adopted,yes,,,,,no
+24.6.56,test,Staff headcount update,staff,,adopted,no,31,,7,,no
+24.6.57,test,Recruitment on existing posts,staff,,adopted,yes,,,,,no
+24.6.58,test,Bonus scheme of the municipal police,staff,public_safety,adopted,yes,,,,,no
+24.6.59,test,Joining the CIG insurance agreement for staff,staff,,adopted,yes,,,,,no
+24.6.60,test,New agreement with the ADIL (housing information),social,urban_planning,adopted,yes,,,,,no
+24.6.61,test,CAF agreement: after-school care,schools_youth,,adopted,yes,,,,,no
+24.6.62,test,CAF agreement: holiday care,schools_youth,,adopted,yes,,,,,no
+24.6.63,test,CAF agreement: teenagers care,schools_youth,,adopted,yes,,,,,no
+24.6.64,test,CAF agreement for the early childhood relay (RPE),schools_youth,,adopted,yes,,,,,no
+24.6.65,test,Property tax relief agreement (TFPB),urban_planning,social|budget_finance,adopted,no,35,3,,,no
