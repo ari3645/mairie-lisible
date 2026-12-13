@@ -1,40 +1,40 @@
-"""Chemins et réglages partagés par les scripts du test de faisabilité."""
+"""Paths and settings shared by the feasibility-test scripts."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SPIKE = ROOT / "spike"
 DATA = ROOT / "data"
-RAW = DATA / "raw"          # PDF téléchargés tels quels
-OCR = DATA / "ocr"          # PDF avec une nouvelle couche OCR
-TEXT = DATA / "text"        # texte extrait (original et OCR)
-SEG = DATA / "segments"     # délibérations découpées (JSONL)
-OUT = DATA / "out"          # prédictions de l'IA et rapport
+RAW = DATA / "raw"          # downloaded PDFs, untouched
+OCR = DATA / "ocr"          # PDFs with a fresh OCR text layer
+TEXT = DATA / "text"        # extracted text (original layer and fresh OCR)
+SEG = DATA / "segments"     # deliberations split out of each document (JSONL)
+OUT = DATA / "out"          # model predictions and evaluation report
 
 for folder in (RAW, OCR, TEXT, SEG, OUT):
     folder.mkdir(parents=True, exist_ok=True)
 
-# On s'identifie poliment auprès des sites des mairies.
+# Identify ourselves politely to town hall websites.
 USER_AGENT = "mairie-lisible/0.1 (+https://github.com/ari3645/mairie-lisible)"
 
-# Séparateur de pages dans les fichiers texte (caractère "form feed").
+# Page separator in text files (form feed character).
 PAGE_BREAK = "\f"
 
-# Liste fermée des thèmes (voir le dossier de cadrage).
+# Closed list of themes (see the project scoping document).
 THEMES = [
-    "budget_finances",
-    "urbanisme",
-    "ecoles_jeunesse",
-    "voirie_mobilite",
-    "environnement",
+    "budget_finance",
+    "urban_planning",
+    "schools_youth",
+    "roads_mobility",
+    "environment",
     "culture",
     "sport",
     "social",
-    "securite",
-    "personnel",
-    "intercommunalite",
-    "marches_publics",
-    "patrimoine",
-    "vie_associative",
-    "autre",
+    "public_safety",
+    "staff",
+    "intercommunal",
+    "public_procurement",
+    "municipal_property",
+    "associations",
+    "other",
 ]

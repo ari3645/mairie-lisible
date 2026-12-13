@@ -4,4 +4,4 @@ requests>=2.31
 pydantic>=2.6
 rapidfuzz>=3.6
 huggingface_hub>=0.23
-# llama-cpp-python est installé à part (roue précompilée pour processeur), voir .github/workflows/spike.yml
+# llama-cpp-python is installed separately (prebuilt CPU wheel), see .github/workflows/spike.yml

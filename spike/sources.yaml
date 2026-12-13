@@ -1,18 +1,18 @@
-# Documents utilisés pour le test de faisabilité.
-# id : identifiant unique (commune-date), utilisé pour nommer les fichiers.
+# Documents used for the feasibility test.
+# id: unique identifier (town-date), used to name the generated files.
 documents:
   - id: cachan-2026-09-24
-    commune: Cachan
+    town: Cachan
     date: "2026-09-24"
-    type: compte_rendu
+    type: council_report
     url: https://ville-cachan.fr/app/uploads/2026/10/CR-CM-24_09_2026.pdf
   - id: cachan-2026-10-16
-    commune: Cachan
+    town: Cachan
     date: "2026-10-16"
-    type: compte_rendu
+    type: council_report
     url: https://ville-cachan.fr/app/uploads/2026/10/CR-CM-16_10_2026.pdf
   - id: cachan-2026-11-26
-    commune: Cachan
+    town: Cachan
     date: "2026-11-26"
-    type: compte_rendu
+    type: council_report
     url: https://ville-cachan.fr/app/uploads/2026/12/CR-CM-26_11_2026.pdf

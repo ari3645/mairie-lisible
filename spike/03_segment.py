@@ -1,17 +1,17 @@
-"""Étape 3 : découper chaque compte rendu en délibérations.
+"""Step 3: split each council report into individual deliberations.
 
-Cachan numérote ses délibérations « AA.S.N » (ex. 26.7.12 = année 2026,
-7e séance de l'année, 12e délibération). On repère ces références dans le
-texte et on coupe à chaque nouvelle référence.
+Cachan numbers its deliberations "YY.S.N" (e.g. 26.7.12 = year 2026,
+7th session of the year, 12th deliberation). We look for these references
+in the text and cut at each new one.
 
-Précautions :
-  - on ne garde que les références de l'année du document et du numéro de
-    séance le plus fréquent (pour ignorer les « Vu la délibération 12.3.36… ») ;
-  - on garde la première apparition de chaque référence ;
-  - on signale les trous dans la numérotation (souvent un numéro abîmé par l'OCR).
+Safeguards:
+  - keep only references from the document's year and from the most frequent
+    session number (to ignore citations such as "Vu la délibération 12.3.36");
+  - keep the first occurrence of each reference;
+  - report gaps in the numbering (often a number damaged by OCR).
 
-Usage : python spike/03_segment.py [--source ocr|original]
-Résultat : data/segments/<document>.jsonl
+Usage: python spike/03_segment.py [--source ocr|original]
+Output: data/segments/<document>.jsonl
 """
 
 import argparse
@@ -21,7 +21,7 @@ from collections import Counter
 
 from common import PAGE_BREAK, SEG, TEXT
 
-# Tolère les espaces et les virgules introduits par l'OCR : "26 . 7 , 12"
+# Tolerates spaces and commas introduced by OCR: "26 . 7 , 12"
 REF = re.compile(r"(?<![\d.])(\d{2})\s?[.,]\s?(\d{1,2})\s?[.,]\s?(\d{1,3})(?![\d.,]\d)")
 
 
@@ -51,8 +51,8 @@ def segment(text, year2):
         end = starts[i + 1][0] if i + 1 < len(starts) else len(text)
         segments.append({
             "ref": ref,
-            "page_debut": page_of(text, pos),
-            "texte": text[pos:end].strip(),
+            "start_page": page_of(text, pos),
+            "text": text[pos:end].strip(),
         })
 
     numbers = sorted(n for _, _, n in starts)
@@ -67,7 +67,7 @@ def main():
 
     files = sorted(TEXT.glob(f"*.{args.source}.txt"))
     if not files:
-        print("Aucun texte : lancer d'abord 02_extract_text.py")
+        print("No text found: run 02_extract_text.py first")
         raise SystemExit(1)
 
     for f in files:
@@ -81,9 +81,9 @@ def main():
             for s in segments:
                 fh.write(json.dumps({"document": doc_id, **s}, ensure_ascii=False) + "\n")
 
-        msg = f"[découpage] {doc_id} : {len(segments)} délibération(s)"
+        msg = f"[segment] {doc_id}: {len(segments)} deliberation(s)"
         if gaps:
-            msg += f"  ⚠ numéros manquants : {gaps}"
+            msg += f"  WARNING missing numbers: {gaps}"
         print(msg)
 
 

@@ -1,11 +1,11 @@
-name: Test de faisabilité
+name: Feasibility test
 
-# Lancement manuel depuis l'onglet "Actions" du dépôt.
+# Started manually from the repository's "Actions" tab.
 on:
   workflow_dispatch:
     inputs:
-      tout_traiter:
-        description: "Faire passer l'IA sur toutes les délibérations (pas seulement les 20 annotées)"
+      process_all:
+        description: "Run the model on every deliberation (not only the 20 annotated ones)"
         type: boolean
         default: false
 
@@ -14,49 +14,52 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     steps:
-      - name: Récupérer le code
-        uses: actions/checkout@v4
+      - name: Check out the code
+        uses: actions/checkout@v6
+        env:
+          # This repository uses the SHA-256 Git object format.
+          GIT_DEFAULT_HASH: sha256
 
-      - name: Installer Python
-        uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
 
-      - name: Installer les outils d'OCR
+      - name: Install OCR tools
         run: |
           sudo apt-get update
           sudo apt-get install -y ocrmypdf tesseract-ocr-fra
 
-      - name: Installer les dépendances Python
+      - name: Install Python dependencies
         run: |
           pip install -r requirements.txt
           pip install llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
 
-      - name: Mettre le modèle en cache
+      - name: Cache the model
         uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: modele-qwen3-4b-instruct-2507-q4km
+          key: model-qwen3-4b-instruct-2507-q4km
 
-      - name: 1. Télécharger les PDF
+      - name: 1. Download the PDFs
         run: python spike/01_download.py
 
-      - name: 2. Extraire le texte (original et nouvelle OCR)
+      - name: 2. Extract text (original layer and fresh OCR)
         run: python spike/02_extract_text.py
 
-      - name: 3. Découper en délibérations
+      - name: 3. Split into deliberations
         run: python spike/03_segment.py --source ocr
 
-      - name: 4. Extraction par l'IA
-        run: python spike/04_llm_extract.py ${{ inputs.tout_traiter && '--all' || '' }}
+      - name: 4. Model extraction
+        run: python spike/04_llm_extract.py ${{ inputs.process_all && '--all' || '' }}
 
-      - name: 5. Évaluer
+      - name: 5. Evaluate
         run: python spike/05_evaluate.py
 
-      - name: Publier les résultats
+      - name: Upload the results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
-          name: resultats-test
+          name: test-results
           path: data/

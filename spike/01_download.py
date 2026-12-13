@@ -1,8 +1,8 @@
-"""Étape 1 : télécharger les PDF listés dans spike/sources.yaml.
+"""Step 1: download the PDFs listed in spike/sources.yaml.
 
-- Ne retélécharge pas un fichier déjà présent.
-- Attend 2 secondes entre deux requêtes (collecte respectueuse).
-- Note l'empreinte SHA-256 de chaque fichier dans data/raw/manifest.json.
+- Skips files that are already present.
+- Waits 2 seconds between requests (polite crawling).
+- Records each file's SHA-256 fingerprint in data/raw/manifest.json.
 """
 
 import hashlib
@@ -32,18 +32,18 @@ def main():
     for doc in sources["documents"]:
         target = RAW / f"{doc['id']}.pdf"
         if target.exists():
-            print(f"[déjà là] {doc['id']}")
+            print(f"[cached] {doc['id']}")
         else:
-            print(f"[téléchargement] {doc['id']} <- {doc['url']}")
+            print(f"[download] {doc['id']} <- {doc['url']}")
             try:
                 r = requests.get(doc["url"], headers={"User-Agent": USER_AGENT}, timeout=60)
                 r.raise_for_status()
             except requests.RequestException as e:
-                print(f"  ERREUR : {e}")
+                print(f"  ERROR: {e}")
                 errors += 1
                 continue
             if not r.content.startswith(b"%PDF"):
-                print("  ERREUR : la réponse n'est pas un PDF")
+                print("  ERROR: the response is not a PDF")
                 errors += 1
                 continue
             target.write_bytes(r.content)
@@ -52,7 +52,7 @@ def main():
         manifest[doc["id"]] = {**doc, "sha256": sha256(target), "bytes": target.stat().st_size}
 
     (RAW / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(manifest)} document(s) prêts, {errors} erreur(s).")
+    print(f"{len(manifest)} document(s) ready, {errors} error(s).")
     sys.exit(1 if errors else 0)
 
 

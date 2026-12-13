@@ -1,13 +1,13 @@
-"""Étape 5 : comparer les réponses de l'IA aux annotations faites à la main.
+"""Step 5: compare the model's answers with the hand-made annotations.
 
-Mesures :
-  - vote juste : résultat + unanimité + nombres pour / contre / abstentions ;
-  - thème juste ;
-  - citation retrouvée dans le texte source (garde-fou contre les inventions) ;
-  - temps de traitement par délibération.
+Metrics:
+  - correct vote: result + unanimity + numbers for / against / abstentions;
+  - correct theme;
+  - vote quote found in the source text (guard against made-up content);
+  - processing time per deliberation.
 
-Portes de qualité du dossier de cadrage : votes ≥ 98 %, thèmes ≥ 85 %.
-Résultat : data/out/rapport.md (et résumé dans l'onglet de l'exécution GitHub).
+Quality gates from the scoping document: votes >= 98 %, themes >= 85 %.
+Output: data/out/report.md (also shown in the GitHub Actions run summary).
 """
 
 import csv
@@ -17,8 +17,8 @@ import statistics
 
 from common import OUT, SPIKE
 
-SEUIL_VOTE = 0.98
-SEUIL_THEME = 0.85
+VOTE_GATE = 0.98
+THEME_GATE = 0.85
 
 
 def as_int(value):
@@ -32,17 +32,17 @@ def zero_if_none(value):
 
 
 def vote_ok(gold, pred):
-    if pred.get("resultat") != gold["resultat"]:
+    if pred.get("result") != gold["result"]:
         return False
-    if gold["resultat"] == "prend_acte":
+    if gold["result"] == "noted":
         return True
-    if gold["unanimite"]:
-        return bool(pred.get("unanimite")) and not zero_if_none(pred.get("contre")) and not zero_if_none(pred.get("abstention"))
+    if gold["unanimous"]:
+        return bool(pred.get("unanimous")) and not zero_if_none(pred.get("votes_against")) and not zero_if_none(pred.get("abstentions"))
     return (
-        not pred.get("unanimite")
-        and pred.get("pour") == gold["pour"]
-        and zero_if_none(pred.get("contre")) == zero_if_none(gold["contre"])
-        and zero_if_none(pred.get("abstention")) == zero_if_none(gold["abstention"])
+        not pred.get("unanimous")
+        and pred.get("votes_for") == gold["votes_for"]
+        and zero_if_none(pred.get("votes_against")) == zero_if_none(gold["votes_against"])
+        and zero_if_none(pred.get("abstentions")) == zero_if_none(gold["abstentions"])
     )
 
 
@@ -52,10 +52,10 @@ def main():
         for row in csv.DictReader(fh):
             gold[row["ref"]] = {
                 **row,
-                "unanimite": row["unanimite"].strip().lower() == "oui",
-                "pour": as_int(row["pour"]),
-                "contre": as_int(row["contre"]),
-                "abstention": as_int(row["abstention"]),
+                "unanimous": row["unanimous"].strip().lower() == "yes",
+                "votes_for": as_int(row["votes_for"]),
+                "votes_against": as_int(row["votes_against"]),
+                "abstentions": as_int(row["abstentions"]),
             }
 
     preds = {}
@@ -65,52 +65,52 @@ def main():
             p = json.loads(line)
             preds[p["ref"]] = p
 
-    lines, n_vote, n_theme, n_cit, n_valid, secs = [], 0, 0, 0, 0, []
+    lines, n_vote, n_theme, n_quote, n_valid, secs = [], 0, 0, 0, 0, []
     for ref, g in gold.items():
         p = preds.get(ref)
         if p is None:
-            lines.append(f"| {ref} | absent | | | | |")
+            lines.append(f"| {ref} | missing | | | |")
             continue
-        secs.append(p["secondes"])
-        if not p.get("valide"):
-            lines.append(f"| {ref} | JSON invalide | | | | {p['secondes']} |")
+        secs.append(p["seconds"])
+        if not p.get("valid"):
+            lines.append(f"| {ref} | invalid JSON | | | {p['seconds']} |")
             continue
         n_valid += 1
-        v, t, c = vote_ok(g, p), p["theme"] == g["theme"], bool(p.get("citation_trouvee"))
+        v, t, q = vote_ok(g, p), p["theme"] == g["theme"], bool(p.get("quote_found"))
         n_vote += v
         n_theme += t
-        n_cit += c
-        detail = f"{p['resultat']}, unan={p['unanimite']}, {p.get('pour')}/{p.get('contre')}/{p.get('abstention')}"
+        n_quote += q
+        detail = f"{p['result']}, unanimous={p['unanimous']}, {p.get('votes_for')}/{p.get('votes_against')}/{p.get('abstentions')}"
         lines.append(
-            f"| {ref} | {'✅' if v else '❌'} {detail} | {'✅' if t else '❌'} {p['theme']} (attendu : {g['theme']}) "
-            f"| {'✅' if c else '❌'} | {p['secondes']} |"
+            f"| {ref} | {'✅' if v else '❌'} {detail} | {'✅' if t else '❌'} {p['theme']} (expected: {g['theme']}) "
+            f"| {'✅' if q else '❌'} | {p['seconds']} |"
         )
 
     total = len(gold)
     pv, pt = n_vote / total, n_theme / total
-    non_verifiees = sum(1 for g in gold.values() if g.get("verifie", "").strip().lower() != "oui")
+    unverified = sum(1 for g in gold.values() if g.get("verified", "").strip().lower() != "yes")
 
     report = [
-        "# Test de faisabilité : résultats",
+        "# Feasibility test: results",
         "",
-        f"- Délibérations évaluées : {total} (traitées par l'IA : {len(preds)}, JSON valides : {n_valid})",
-        f"- **Votes justes : {pv:.0%}** (porte : {SEUIL_VOTE:.0%}) {'✅' if pv >= SEUIL_VOTE else '❌'}",
-        f"- **Thèmes justes : {pt:.0%}** (porte : {SEUIL_THEME:.0%}) {'✅' if pt >= SEUIL_THEME else '❌'}",
-        f"- Citations retrouvées dans le texte : {n_cit}/{total}",
+        f"- Deliberations evaluated: {total} (processed by the model: {len(preds)}, valid JSON: {n_valid})",
+        f"- **Correct votes: {pv:.0%}** (gate: {VOTE_GATE:.0%}) {'✅' if pv >= VOTE_GATE else '❌'}",
+        f"- **Correct themes: {pt:.0%}** (gate: {THEME_GATE:.0%}) {'✅' if pt >= THEME_GATE else '❌'}",
+        f"- Vote quotes found in the source text: {n_quote}/{total}",
     ]
     if secs:
-        report.append(f"- Temps par délibération : médiane {statistics.median(secs):.0f} s, max {max(secs):.0f} s")
-    if non_verifiees:
-        report.append(f"- ⚠ {non_verifiees} annotation(s) pas encore vérifiée(s) à la main (colonne `verifie`)")
+        report.append(f"- Time per deliberation: median {statistics.median(secs):.0f} s, max {max(secs):.0f} s")
+    if unverified:
+        report.append(f"- WARNING: {unverified} annotation(s) not yet checked by hand (column `verified`)")
     report += [
         "",
-        "| Réf. | Vote (résultat, unanimité, pour/contre/abst.) | Thème | Citation | Secondes |",
+        "| Ref. | Vote (result, unanimity, for/against/abst.) | Theme | Quote | Seconds |",
         "| --- | --- | --- | --- | --- |",
         *lines,
     ]
 
     text = "\n".join(report) + "\n"
-    (OUT / "rapport.md").write_text(text, encoding="utf-8")
+    (OUT / "report.md").write_text(text, encoding="utf-8")
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
