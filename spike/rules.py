@@ -148,7 +148,7 @@ THEME_RULES = [
                        r"fonds de solidarite|garantie d.emprunt"),
     ("social", r"\bccas\b|centre communal d.action sociale|action sociale"),
     ("international", r"cooperation decentralisee|jumelage|international"),
-    ("economy_commerce", r"repos dominical|commer[cs]|marche forain|artisan"),
+    ("economy_commerce", r"repos dominical|commercants?|commerces?\b|marche forain|artisan"),
     ("associations", r"subvention|\bassociations?\b(?! des maires)|vie associative"),
     ("culture", r"mediatheque|conservatoire|theatre|cinema|musee|bibliotheque"),
     ("public_procurement", r"marches? a procedure|accords?-cadres?|appel d.offres|fournitures?"),

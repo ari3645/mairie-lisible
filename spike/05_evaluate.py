@@ -7,9 +7,11 @@ Two splits in spike/annotations.csv:
 
 Metrics:
   - correct vote: result + unanimity + numbers for / against / abstentions / not voting;
-  - correct theme, strict (exactly the annotated theme) and accepted (the
-    annotated theme or one of the alternatives in column theme_alt, for
-    deliberations that honestly fit two themes);
+  - main theme, strict (exactly the annotated main theme) and accepted (the
+    annotated main theme or one of its annotated secondary themes);
+  - secondary themes: share of predicted secondary themes that are right;
+  - review flag: how many deliberations are flagged, and how many of the
+    wrong main themes the flag catches;
   - vote sentence found in the source text;
   - deliberations missing after segmentation;
   - processing time per deliberation.
@@ -79,7 +81,7 @@ def load_gold():
                 "votes_against": as_int(row["votes_against"]),
                 "abstentions": as_int(row["abstentions"]),
                 "not_voting": as_int(row["not_voting"]),
-                "accepted": {row["theme"], *[t for t in row.get("theme_alt", "").split("|") if t]},
+                "accepted": {row["theme"], *[t for t in row.get("secondary_themes", "").split("|") if t]},
             }
     return gold
 
@@ -97,8 +99,11 @@ def load_preds():
 def evaluate(split, gold, preds):
     rows = {ref: g for ref, g in gold.items() if g["split"] == split}
     lines, n_vote, n_theme, n_strict, n_quote, missing, secs = [], 0, 0, 0, 0, 0, []
+    n_pred, n_sec, n_sec_ok, n_flag, n_wrong, n_caught = 0, 0, 0, 0, 0, 0
     for ref, g in rows.items():
         p = preds.get(ref)
+        if p is None and preds and not any(r in preds for r in rows):
+            continue  # this split was not run through the model
         if p is None:
             missing += 1
             lines.append(f"| {ref} | ❌ not found after segmentation | | | | |")
@@ -110,9 +115,18 @@ def evaluate(split, gold, preds):
         v, q = vote_ok(g, p), bool(p.get("quote_found"))
         strict = p["theme"] == g["theme"]
         t = p["theme"] in g["accepted"]
+        n_pred += 1
         n_vote += v
         n_theme += t
         n_strict += strict
+        secs_pred = p.get("secondary_themes", [])
+        n_sec += len(secs_pred)
+        n_sec_ok += sum(x in g["accepted"] for x in secs_pred)
+        flagged = bool(p.get("needs_review"))
+        n_flag += flagged
+        if not t:
+            n_wrong += 1
+            n_caught += flagged
         n_quote += q
         if strict:
             expected_theme = ""
@@ -122,12 +136,16 @@ def evaluate(split, gold, preds):
             expected_theme = f" (expected: {' or '.join(sorted(g['accepted']))})"
         lines.append(
             f"| {ref} | {'✅' if v else '❌'} {fmt_vote(p)} | {'✅' if t else '❌'} {p['theme']}"
-            f" [{p.get('theme_source', '?')}]{expected_theme} | {'✅' if q else '❌'} "
+            f" [{p.get('theme_source', '?')}]{expected_theme}"
+            f"{' + ' + ', '.join(secs_pred) if secs_pred else ''}{' ⚠ review' if flagged else ''} | {'✅' if q else '❌'} "
             f"| {p.get('counts_source', '?')} | {p['seconds']} |"
         )
-    total = max(len(rows), 1)
+    total = max(n_pred + missing, 1)
     return {
-        "total": len(rows), "votes": n_vote / total, "themes": n_theme / total, "strict": n_strict / total,
+        "run": n_pred + missing > 0,
+        "secondary": (n_sec_ok / n_sec) if n_sec else None,
+        "flagged": n_flag, "wrong": n_wrong, "caught": n_caught,
+        "total": n_pred + missing, "votes": n_vote / total, "themes": n_theme / total, "strict": n_strict / total,
         "quotes": n_quote, "missing": missing, "secs": secs, "lines": lines,
     }
 
@@ -138,13 +156,17 @@ def main():
 
     report = ["# Feasibility test: results", ""]
     report += [
-        "| Split | Deliberations | Correct votes | Themes (accepted) | Themes (strict) | Vote sentence found | Not found after segmentation |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Split | Deliberations | Correct votes | Main theme (accepted) | Main theme (strict) | Secondary themes right | Flagged for review | Wrong themes caught by the flag | Vote sentence found | Not found after segmentation |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for split, r in results.items():
+        if not r["run"]:
+            report.append(f"| {split} | not run through the model this time | | | | | | | | |")
+            continue
+        sec = f"{r['secondary']:.0%}" if r["secondary"] is not None else "-"
         report.append(
-            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} | {r['strict']:.0%} "
-            f"| {r['quotes']}/{r['total']} | {r['missing']} |"
+            f"| {split} | {r['total']} | {r['votes']:.0%} | {r['themes']:.0%} | {r['strict']:.0%} | {sec} "
+            f"| {r['flagged']} | {r['caught']}/{r['wrong']} | {r['quotes']}/{r['total']} | {r['missing']} |"
         )
     test = results["test"]
     report += [
@@ -161,6 +183,8 @@ def main():
         report.append(f"WARNING: {unverified} annotation(s) not yet checked by hand (column `verified`)")
 
     for split, r in results.items():
+        if not r["run"]:
+            continue
         report += [
             "",
             f"## Detail: {split}",

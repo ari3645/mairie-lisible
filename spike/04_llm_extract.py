@@ -10,13 +10,18 @@ Rules first, model second (see spike/rules.py):
 Model: Qwen3-4B-Instruct-2507, 4-bit quantized (GGUF), run on CPU with
 llama.cpp. Output is constrained by a JSON schema.
 
-By default, only the deliberations listed in spike/annotations.csv are processed.
+Themes: one main theme plus up to two secondary themes. When the rule, the
+model and the most similar annotated examples disagree on the main theme, the
+deliberation is flagged needs_review (on the website: "to be checked").
+
+By default, only the "test" deliberations of spike/annotations.csv are run
+through the model (the "dev" ones serve as examples), which keeps runs short.
 
 Optional environment variables:
   MODEL_REPO  (default: unsloth/Qwen3-4B-Instruct-2507-GGUF)
   MODEL_FILE  (default: *Q4_K_M.gguf)
 
-Usage: python spike/04_llm_extract.py [--all] [--limit N]
+Usage: python spike/04_llm_extract.py [--split test|dev|annotated|all] [--limit N]
 Output: data/out/predictions.jsonl
 """
 
@@ -53,7 +58,8 @@ Theme = Literal[tuple(THEMES)]  # type: ignore[valid-type]
 class Deliberation(BaseModel):
     title: str = Field(description="Subject of the deliberation, one line, in French")
     summary_fr: str = Field(description="What was decided and why it matters to residents, in plain French, 2 to 3 sentences")
-    theme: Theme
+    theme: Theme = Field(description="Main theme")
+    secondary_themes: list[Theme] = Field(max_length=2, description="0 to 2 other themes the deliberation clearly also concerns")
     vote_type: Literal["unanimous", "majority", "no_vote"]
     votes_for: Optional[int] = Field(description="Number of votes for, null if not written")
     votes_against: Optional[int] = Field(description="Number of votes against, null if not written")
@@ -90,7 +96,9 @@ Rules:
   or says "à la majorité"; "no_vote" only if the council merely "prend acte" without any vote.
 - Vote numbers: copy them only if they are written; otherwise null. Members who "ne prennent pas
   part au vote" are not_voting, never abstentions.
-- theme: pick exactly one theme below. Choose the area of public life residents care about, not
+- theme: the main theme. secondary_themes: up to two other themes only if the deliberation clearly
+  concerns them too (e.g. a grant to a sports club: theme sport, secondary associations).
+- Pick themes from this list. Choose the area of public life residents care about, not
   the administrative procedure. A grant is classified by who receives it, a works contract by what
   is built.
 {THEME_GUIDE}"""
@@ -132,11 +140,11 @@ def load_segments():
     return segments
 
 
-def load_targets(segments, use_all):
-    if use_all:
+def load_targets(segments, split):
+    if split == "all":
         return segments
     with open(SPIKE / "annotations.csv", encoding="utf-8") as fh:
-        wanted = {row["ref"] for row in csv.DictReader(fh)}
+        wanted = {row["ref"] for row in csv.DictReader(fh) if split == "annotated" or row["split"] == split}
     targets = [s for s in segments if s["ref"] in wanted]
     missing = wanted - {s["ref"] for s in targets}
     if missing:
@@ -144,7 +152,7 @@ def load_targets(segments, use_all):
     return targets
 
 
-def combine(model, text):
+def combine(model, text, shots=()):
     """Merge rule results and model output; record where each field came from."""
     rule_vote = vote_type_from_rules(text)
     rule_counts = counts_from_rules(text)
@@ -161,6 +169,19 @@ def combine(model, text):
         "theme_source": "rule" if rule_theme else "model",
         "model_theme": model["theme"],
     }
+    main = out["theme"]
+    secondary = [t for t in [model["theme"], *model["secondary_themes"]] if t != main]
+    out["secondary_themes"] = list(dict.fromkeys(secondary))[:2]
+
+    # Flag for review when the available opinions disagree on the main theme.
+    reasons = []
+    if rule_theme and rule_theme != model["theme"]:
+        reasons.append("rule and model disagree")
+    neighbour_themes = [e["theme"] for e in shots[:3]]
+    if not rule_theme and neighbour_themes and main not in neighbour_themes:
+        reasons.append("model differs from the most similar examples")
+    out["needs_review"] = bool(reasons)
+    out["review_reasons"] = reasons
 
     keys = ("votes_for", "votes_against", "abstentions")
     if vote_type == "majority":
@@ -193,12 +214,13 @@ def combine(model, text):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--all", action="store_true", help="process every segmented deliberation")
+    parser.add_argument("--split", choices=["test", "dev", "annotated", "all"], default="test",
+                        help="which deliberations to run through the model (default: test)")
     parser.add_argument("--limit", type=int, default=0)
     args = parser.parse_args()
 
     segments = load_segments()
-    targets = load_targets(segments, args.all)
+    targets = load_targets(segments, args.split)
     examples = load_examples(segments)
     if args.limit:
         targets = targets[: args.limit]
@@ -240,7 +262,7 @@ def main():
             record = {"document": seg["document"], "ref": seg["ref"], "seconds": seconds}
             try:
                 model = Deliberation.model_validate_json(raw).model_dump()
-                record.update(combine(model, text), valid=True)
+                record.update(combine(model, text, shots), valid=True)
             except ValidationError as e:
                 record.update(valid=False, error=str(e)[:500], raw=raw[:1000])
 

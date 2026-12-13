@@ -4,10 +4,11 @@ name: Feasibility test
 on:
   workflow_dispatch:
     inputs:
-      process_all:
-        description: "Run the model on every deliberation (not only the 20 annotated ones)"
-        type: boolean
-        default: false
+      split:
+        description: "Deliberations to run through the model"
+        type: choice
+        options: [test, dev, annotated, all]
+        default: test
 
 jobs:
   test:
@@ -42,6 +43,16 @@ jobs:
           path: ~/.cache/huggingface
           key: model-qwen3-4b-instruct-2507-q4km
 
+      - name: Cache downloaded PDFs and OCR text
+        uses: actions/cache@v5
+        with:
+          path: |
+            data/raw
+            data/ocr
+            data/text
+          key: documents-${{ hashFiles('spike/sources.yaml') }}
+          restore-keys: documents-
+
       - name: 1. Download the PDFs
         run: python spike/01_download.py
 
@@ -52,7 +63,7 @@ jobs:
         run: python spike/03_segment.py --source ocr
 
       - name: 4. Model extraction
-        run: python spike/04_llm_extract.py ${{ inputs.process_all && '--all' || '' }}
+        run: python spike/04_llm_extract.py --split ${{ inputs.split }}
 
       - name: 5. Evaluate
         run: python spike/05_evaluate.py

@@ -16,3 +16,18 @@ documents:
     date: "2026-11-26"
     type: council_report
     url: https://ville-cachan.fr/app/uploads/2026/12/CR-CM-26_11_2026.pdf
+  - id: cachan-2026-05-28
+    town: Cachan
+    date: "2026-05-28"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2026/06/CR_CM_28_05_2026.pdf
+  - id: cachan-2025-12-11
+    town: Cachan
+    date: "2025-12-11"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2025/12/CR_CM_11_12_25.pdf
+  - id: cachan-2025-09-25
+    town: Cachan
+    date: "2025-09-25"
+    type: council_report
+    url: https://ville-cachan.fr/app/uploads/2025/10/CR_CM_25_09_25_v2.pdf
